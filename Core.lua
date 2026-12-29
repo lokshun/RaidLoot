@@ -14,8 +14,8 @@ function ns.Print(msg)
 end
 
 function ns.ShortName(name)
-    if Ambiguate then return Ambiguate(name, "none") end
-    return name
+    if not name then return nil end
+    return (name:gsub("%-.*$", ""))
 end
 
 function ns.FormatGain(gain)
@@ -175,6 +175,8 @@ SlashCmdList.RAIDLOOT = function(input)
     local command, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
     if command == "test" then
         ns.RunTest(rest)
+    elseif command == "announce" then
+        if not (ns.RankingWindow.session and ns.RankingWindow.Announce()) then ns.Print(L.NO_SESSION) end
     elseif command == "show" then
         if ns.currentSession then
             ns.RankingWindow.Toggle(ns.currentSession)

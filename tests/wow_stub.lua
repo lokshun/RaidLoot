@@ -2,6 +2,7 @@ WowStub = {}
 
 function WowStub.Reset()
     WowStub.sent = {}
+    WowStub.chat = {}
     WowStub.printed = {}
     WowStub.frames = {}
     WowStub.locale = "enUS"
@@ -23,7 +24,6 @@ function WowStub.Reset()
     GetLootMethod = function() return unpack(WowStub.lootMethod, 1, 3) end
     C_PartyInfo = nil
     issecretvalue = nil
-    Ambiguate = function(name) return (name:gsub("%-.*$", "")) end
     time = os.time
 
     WowStub.raid = { { name = "Moi", class = "WARRIOR" } }
@@ -65,6 +65,9 @@ function WowStub.Reset()
         RegisterAddonMessagePrefix = function() return true end,
         SendAddonMessage = function(prefix, text, channel, target)
             WowStub.sent[#WowStub.sent + 1] = { prefix = prefix, text = text, channel = channel, target = target }
+        end,
+        SendChatMessage = function(text, channel)
+            WowStub.chat[#WowStub.chat + 1] = { text = text, channel = channel }
         end,
     }
     DEFAULT_CHAT_FRAME = {

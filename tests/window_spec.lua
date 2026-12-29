@@ -102,6 +102,26 @@ describe("RankingWindow in a raid", function()
         expect.eq(W.rows[2].reason, "noaddon")
     end)
 
+    it("merges a raid roster name with realm into the player's own row", function()
+        local ns = boot({ gains = { [101] = { 0.06 } } })
+        WowStub.raid = { { name = "Moi-Méphisto", class = "WARRIOR" }, { name = "Bob-Méphisto", class = "MAGE" } }
+        WowStub.Fire("LOOT_OPENED")
+        local rows = ns.RankingWindow.rows
+        expect.same(names(rows), { "Moi", "Bob" })
+        expect.truthy(rows[1].scored)
+        expect.falsy(rows[1].noaddon)
+    end)
+
+    it("strips the realm from addon message senders", function()
+        local ns = boot()
+        WowStub.raid = { { name = "Moi-Méphisto", class = "WARRIOR" }, { name = "Bob-Méphisto", class = "MAGE" } }
+        WowStub.Fire("LOOT_OPENED")
+        local sid = ns.currentSession.id
+        WowStub.Fire("CHAT_MSG_ADDON", "RaidLoot", "HI^0.1.0^9", "WHISPER", "Bob-Méphisto")
+        WowStub.Fire("CHAT_MSG_ADDON", "RaidLoot", "SCORE^" .. sid .. "^101^0.15^-^fire^0.8", "WHISPER", "Bob-Méphisto")
+        expect.same(names(ns.RankingWindow.rows), { "Bob", "Moi" })
+    end)
+
     it("refreshes when a member answers", function()
         local ns = boot()
         WowStub.Fire("LOOT_OPENED")

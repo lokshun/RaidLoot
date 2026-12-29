@@ -108,9 +108,15 @@ local function create()
         x = x + column.width
     end
 
+    frame.announceButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    frame.announceButton:SetSize(100, 22)
+    frame.announceButton:SetPoint("BOTTOMLEFT", 12, 10)
+    frame.announceButton:SetText(L.BUTTON_ANNOUNCE)
+    frame.announceButton:SetScript("OnClick", function() Window.Announce() end)
+
     local scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", 12, -104)
-    scroll:SetPoint("BOTTOMRIGHT", -32, 12)
+    scroll:SetPoint("BOTTOMRIGHT", -32, 40)
     content = CreateFrame("Frame", nil, scroll)
     content:SetSize(Window.WIDTH - 50, 1)
     scroll:SetScrollChild(content)
@@ -163,6 +169,14 @@ function Window.Refresh()
     end
     for i = #Window.rows + 1, #rowFrames do rowFrames[i]:Hide() end
     content:SetHeight(math.max(1, #Window.rows * Window.ROW_HEIGHT))
+end
+
+function Window.Announce()
+    return ns.Announce.Item(Window.session, Window.itemID)
+end
+
+function Window.Button(name)
+    return frame and frame[name .. "Button"]
 end
 
 function Window.SelectItem(itemID)

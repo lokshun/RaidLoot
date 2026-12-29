@@ -19,4 +19,5 @@ UI\Common.lua
 UI\Popup.lua
 UI\RankingWindow.lua
 Tooltip.lua
+Announce.lua
 Core.lua

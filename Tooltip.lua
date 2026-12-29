@@ -15,16 +15,22 @@ function Tooltip.FindSession(itemID)
     return nil
 end
 
+function Tooltip.TopLines(session, itemID)
+    local top = ns.Ranking.Top(session:Entries(itemID), Tooltip.TOP, ns.Config.Get("equityMalus"))
+    local lines = {}
+    for i, entry in ipairs(top) do
+        lines[i] = string.format("%d. %s %s (%s)", i, entry.player,
+            ns.FormatGain(ns.Ranking.RelevantGain(entry)), ns.RankingWindow.FormatRow(entry).choice)
+    end
+    if #lines == 0 then lines[1] = L.TOOLTIP_NOBODY end
+    return lines
+end
+
 function Tooltip.Lines(itemID)
     local session = Tooltip.FindSession(itemID)
     if not session then return nil end
-    local top = ns.Ranking.Top(session:Entries(itemID), Tooltip.TOP, ns.Config.Get("equityMalus"))
     local lines = { L.TOOLTIP_HEADER }
-    if #top == 0 then lines[2] = L.TOOLTIP_NOBODY end
-    for i, entry in ipairs(top) do
-        lines[#lines + 1] = string.format("%d. %s %s (%s)", i, entry.player,
-            ns.FormatGain(ns.Ranking.RelevantGain(entry)), ns.RankingWindow.FormatRow(entry).choice)
-    end
+    for _, line in ipairs(Tooltip.TopLines(session, itemID)) do lines[#lines + 1] = line end
     return lines
 end
 
