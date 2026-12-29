@@ -1,0 +1,54 @@
+# RaidLoot
+
+Addon WoW pour la guilde : quand un objet tombe en raid, le master looter voit à quel membre il sert le plus, avec le score de Forever Leveling BiS (FLB).
+
+- Client : `_forever_`, `## Interface: 16001`, Lua 5.1 (pas de `goto`, pas de `//`, pas d'opérateurs bit natifs).
+- Addons installés : `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\`.
+- Doc de proposition aux officiers : https://claude.ai/artifact/Bv6BhPSAt3bGttVJ5JLDxX
+
+## Contrainte de licence (bloquante)
+
+FLB est « All Rights Reserved ». Ne jamais copier son code, ses données ni ses poids. On appelle seulement son API publique `ForeverLevelingBiS_API` (doc : `...\AddOns\ForeverLevelingBiS\API.md`). `GetGain` / `GetTotals` ne répondent que pour le joueur connecté : chaque membre calcule donc son propre score et l'envoie au master looter.
+
+## Commandes
+
+- Tests : `luajit tests/run.lua` depuis la racine du repo. Si `luajit` n'est pas dans le PATH du shell : `"/c/Users/lokm/AppData/Local/Programs/LuaJIT/bin/luajit.exe" tests/run.lua`.
+- Pas de build. En jeu : `/raidloot test <lien>` affiche son propre score, à comparer au tooltip FLB.
+
+## Architecture
+
+Chaque fichier reçoit `local ADDON, ns = ...`. Tout passe par `ns`, aucune globale sauf `RaidLootDB`, `SLASH_RAIDLOOT*`.
+
+| Fichier | Rôle | Testable hors jeu |
+|---|---|---|
+| `Locales/*.lua` | `ns.L`, repli sur la clé | oui |
+| `Config.lua` | options par défaut (`Config.DEFAULTS`), `RaidLootDB` | oui |
+| `Comm.lua` | protocole : sérialisation `^`, `-` = nil, 255 octets max, `PackLoot`, dispatch | oui |
+| `Score.lua` | seul accès à FLB ; `Score.api` injectable pour les tests | oui |
+| `Session.lua` | objets d'un loot, scores et choix par joueur | oui |
+| `Ranking.lua` | tri : groupe (need > off > none > pass > noaddon), gain utile, malus équité, % BiS croissant, nom | oui |
+| `Core.lua` | événements, handlers réseau, slash, détection master looter | via `tests/wow_stub.lua` |
+
+Protocole (préfixe `RaidLoot`) : `HELLO` → `HI^version^flbApi` ; `LOOT^sid^lien...` (ML → RAID) ; `SCORE^sid^itemID^gainMain^gainOff^spec^pctBis` (membre → ML, whisper) ; à venir : `CHOICE^sid^itemID^need|off|pass`, `AWARD`.
+
+## Conventions
+
+- Logique pure dans les modules testables ; API WoW seulement dans `Core.lua` (ou des fonctions appelées à l'exécution, jamais au chargement).
+- Toute nouvelle logique arrive avec ses tests dans `tests/*_spec.lua`, ajoutés à la liste de `tests/run.lua`.
+- Nouveau fichier addon : l'ajouter au `.toc` et à `LOGIC_FILES` / `ALL_FILES` dans `tests/framework.lua`.
+- Indentation 4 espaces. Pas de commentaires superflus.
+- Slash : `/raidloot`, `/rloot` (pas `/rl`, souvent pris par les macros de reload).
+
+## À vérifier en jeu
+
+- `GetLootMethod`, `GetMasterLootCandidate`, `GiveMasterLoot` existent-ils sur ce client ? Repli actuel : chef de groupe (`UnitIsGroupLeader`).
+- Unité de `GetGain` : supposée fraction (0.05 = 5 %, cohérent avec `UPGRADE_GAIN`). Confirmer avec `/raidloot test`.
+
+## Décisions en attente des officiers
+
+Valeurs par défaut dans `Config.DEFAULTS`, à ajuster après leur retour : qualité min (épique = 4), classement visible du ML seul, popup seulement si upgrade, Besoin main spé avant Off-spé, malus équité à 0, install obligatoire.
+
+## État (mettre à jour en fin de session)
+
+- 2026-12-29 : base posée (Config, Comm, Score, Session, Ranking, Core, `/raidloot test`), 48 tests verts, commit initial. Jonction `...\AddOns\RaidLoot` → `C:\Codage\RaidLoot` pour tester en jeu (`/reload` suffit, sauf ajout au `.toc`).
+- Prochaines étapes : détection du loot (`LOOT_OPENED`) et envoi `LOOT` ; popup d'intérêt + `CHOICE` ; fenêtre de classement ; tooltip top 3 ; annonce /raid ; attribution ; historique.

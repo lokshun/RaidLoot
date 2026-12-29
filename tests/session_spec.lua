@@ -1,0 +1,58 @@
+local function link(id)
+    return "|cffa335ee|Hitem:" .. id .. "::::::::60:::::|h[Item]|h|r"
+end
+
+describe("Session", function()
+    local ns = loadAddon(LOGIC_FILES)
+    local Session = ns.Session
+
+    it("makes unique ids", function()
+        expect.truthy(Session.NewId(1000) ~= Session.NewId(1000))
+    end)
+
+    it("reads the item ID from a link or an item string", function()
+        expect.eq(Session.ItemID(link(19019)), 19019)
+        expect.eq(Session.ItemID("item:2263::::::::::::1:1234"), 2263)
+        expect.isNil(Session.ItemID("not an item"))
+        expect.isNil(Session.ItemID(nil))
+    end)
+
+    it("keeps items in drop order and counts duplicates", function()
+        local s = Session.New("1-1", "Moi")
+        s:AddItem(link(2))
+        s:AddItem(link(1))
+        s:AddItem(link(2))
+        expect.same(s.order, { 2, 1 })
+        expect.eq(s.items[2].count, 2)
+    end)
+
+    it("stores scores and choices per player", function()
+        local s = Session.New("1-1", "Moi")
+        s:AddItem(link(5))
+        expect.truthy(s:SetScore(5, "Bob", { gainMain = 0.1, spec = "fury" }))
+        expect.truthy(s:SetChoice(5, "Bob", "need"))
+        local entries = s:Entries(5)
+        expect.eq(#entries, 1)
+        expect.eq(entries[1].player, "Bob")
+        expect.eq(entries[1].choice, "need")
+        expect.near(entries[1].gainMain, 0.1)
+        expect.truthy(entries[1].scored)
+    end)
+
+    it("refuses unknown items and unknown choices", function()
+        local s = Session.New("1-1", "Moi")
+        s:AddItem(link(5))
+        expect.falsy(s:SetScore(6, "Bob", {}))
+        expect.falsy(s:SetChoice(5, "Bob", "maybe"))
+        expect.same(s:Entries(6), {})
+    end)
+
+    it("marks a player without the addon on every item", function()
+        local s = Session.New("1-1", "Moi")
+        s:AddItem(link(5))
+        s:AddItem(link(6))
+        s:MarkNoAddon("Zed")
+        expect.truthy(s:Entries(5)[1].noaddon)
+        expect.truthy(s:Entries(6)[1].noaddon)
+    end)
+end)

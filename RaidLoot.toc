@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: RaidLoot
+## Notes: Shows the master looter who gains the most from each raid drop, using Forever Leveling BiS scores.
+## Notes-frFR: Montre au master looter à qui chaque objet de raid profite le plus, avec les scores de Forever Leveling BiS.
+## Version: 0.1.0
+## Dependencies: ForeverLevelingBiS
+## SavedVariables: RaidLootDB
+
+Locales\enUS.lua
+Locales\frFR.lua
+Config.lua
+Comm.lua
+Score.lua
+Session.lua
+Ranking.lua
+Core.lua

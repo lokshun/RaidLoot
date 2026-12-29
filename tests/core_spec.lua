@@ -1,0 +1,91 @@
+local LINK = "|cffa335ee|Hitem:100::::::::60:::::|h[Test]|h|r"
+
+local function boot(apiOpts)
+    if apiOpts then ForeverLevelingBiS_API = WowStub.FakeFLB(apiOpts) end
+    local ns = loadAddon(ALL_FILES)
+    WowStub.Fire("ADDON_LOADED", "RaidLoot")
+    WowStub.Fire("PLAYER_LOGIN")
+    return ns
+end
+
+describe("Core boot", function()
+    it("creates the saved variables with defaults", function()
+        boot({})
+        expect.eq(RaidLootDB.options.popupTimeout, 60)
+    end)
+
+    it("warns when Forever Leveling BiS is missing", function()
+        boot(nil)
+        expect.truthy(WowStub.printed[1]:find("Forever Leveling BiS"))
+    end)
+
+    it("invalidates the BiS cache when FLB reports a change", function()
+        boot({})
+        expect.truthy(ForeverLevelingBiS_API.onChanged ~= nil)
+    end)
+end)
+
+describe("Core protocol", function()
+    it("answers HELLO with its version and the FLB API version", function()
+        local ns = boot({})
+        WowStub.Fire("CHAT_MSG_ADDON", "RaidLoot", "HELLO^0.1.0", "RAID", "Chef-Realm")
+        local msg = WowStub.sent[1]
+        expect.eq(msg.channel, "WHISPER")
+        expect.eq(msg.target, "Chef")
+        expect.eq(msg.text, "HI^" .. ns.VERSION .. "^9")
+    end)
+
+    it("scores LOOT items from the master looter and whispers SCORE back", function()
+        WowStub.units = { raid3 = "Chef" }
+        WowStub.lootMethod = { "master", nil, 3 }
+        boot({ gains = { [100] = { 0.12 } } })
+        WowStub.Fire("CHAT_MSG_ADDON", "RaidLoot", "LOOT^7-1^" .. LINK, "RAID", "Chef-Realm")
+        local msg = WowStub.sent[1]
+        expect.eq(msg.target, "Chef")
+        expect.eq(msg.text, "SCORE^7-1^100^0.12^-^fury^-")
+    end)
+
+    it("ignores LOOT from someone who is not the master looter", function()
+        WowStub.units = { raid3 = "Chef" }
+        WowStub.lootMethod = { "master", nil, 3 }
+        boot({ gains = { [100] = { 0.12 } } })
+        WowStub.Fire("CHAT_MSG_ADDON", "RaidLoot", "LOOT^7-1^" .. LINK, "RAID", "Intrus")
+        expect.eq(#WowStub.sent, 0)
+    end)
+
+    it("falls back to the group leader when there is no master looter", function()
+        WowStub.lootMethod = { "group" }
+        WowStub.leaders = { Chef = true }
+        boot({ gains = { [100] = { 0.12 } } })
+        WowStub.Fire("CHAT_MSG_ADDON", "RaidLoot", "LOOT^7-1^" .. LINK, "RAID", "Chef")
+        expect.eq(#WowStub.sent, 1)
+    end)
+
+    it("stores SCORE replies in the master looter's session", function()
+        local ns = boot({})
+        local session = ns.Session.New("7-1", "Moi")
+        session:AddItem(LINK)
+        ns.sessions["7-1"] = session
+        WowStub.Fire("CHAT_MSG_ADDON", "RaidLoot", "SCORE^7-1^100^0.08^-^arms^0.9", "WHISPER", "Bob")
+        local entry = session:Entries(100)[1]
+        expect.eq(entry.player, "Bob")
+        expect.near(entry.gainMain, 0.08)
+        expect.near(entry.pctBis, 0.9)
+    end)
+end)
+
+describe("Core /raidloot test", function()
+    it("prints the player's own score for a link", function()
+        boot({ gains = { [100] = { 0.123 } }, totals = { worn = 90, best = 100 } })
+        SlashCmdList.RAIDLOOT("test " .. LINK)
+        local last = WowStub.printed[#WowStub.printed]
+        expect.truthy(last:find("+12.3%", 1, true), last)
+        expect.truthy(last:find("90%", 1, true), last)
+    end)
+
+    it("prints usage without a link", function()
+        boot({})
+        SlashCmdList.RAIDLOOT("test")
+        expect.truthy(WowStub.printed[#WowStub.printed]:find("Usage"))
+    end)
+end)
