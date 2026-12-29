@@ -150,3 +150,14 @@ describe("Core /raidloot test", function()
         expect.truthy(WowStub.printed[#WowStub.printed]:find("Usage"))
     end)
 end)
+
+describe("Addon version", function()
+    it("reads the packaged version from the toc", function()
+        WowStub.metadata.Version = "v0.2.0-alpha"
+        expect.eq(boot({}).VERSION, "v0.2.0-alpha")
+    end)
+
+    it("is dev in a git checkout, where the toc keeps its token", function()
+        expect.eq(boot({}).VERSION, "dev")
+    end)
+end)

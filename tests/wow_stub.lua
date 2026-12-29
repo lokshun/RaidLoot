@@ -115,6 +115,10 @@ function WowStub.Reset()
             WowStub.tooltipPostCalls[#WowStub.tooltipPostCalls + 1] = { dataType = dataType, fn = fn }
         end,
     }
+    WowStub.metadata = { Version = "@project-version@" }
+    C_AddOns = {
+        GetAddOnMetadata = function(_, key) return WowStub.metadata[key] end,
+    }
     C_Item = {
         GetItemIconByID = function() return 134400 end,
     }

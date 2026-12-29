@@ -1,0 +1,6 @@
+package-as: RaidLoot
+
+ignore:
+  - tests
+  - CLAUDE.md
+  - README.md

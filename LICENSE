@@ -1,0 +1,8 @@
+Copyright (c) 2026 lokshun. All rights reserved.
+
+RaidLoot may be downloaded and used in World of Warcraft for personal use.
+No part of it may be copied, modified, redistributed or republished without
+the prior written permission of the author.
+
+RaidLoot contains no code or data from Forever Leveling BiS. It only calls the
+public API that Forever Leveling BiS exposes in game (ForeverLevelingBiS_API).

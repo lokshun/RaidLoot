@@ -3,7 +3,14 @@ local ADDON, ns = ...
 local L = ns.L
 local Comm, Score, Session = ns.Comm, ns.Score, ns.Session
 
-ns.VERSION = "0.1.0"
+function ns.AddonVersion()
+    local read = C_AddOns and C_AddOns.GetAddOnMetadata
+    local version = read and read(ADDON, "Version")
+    if not version or version:find("^@") then return "dev" end
+    return version
+end
+
+ns.VERSION = ns.AddonVersion()
 ns.PREFIX = "RaidLoot"
 ns.sessions = {}
 ns.sessionOrder = {}

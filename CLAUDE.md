@@ -13,6 +13,8 @@ FLB est « All Rights Reserved ». Ne jamais copier son code, ses données ni se
 ## Commandes
 
 - Tests : `luajit tests/run.lua` depuis la racine du repo. Si `luajit` n'est pas dans le PATH du shell : `"/c/Users/lokm/AppData/Local/Programs/LuaJIT/bin/luajit.exe" tests/run.lua`.
+- Publication : un tag `v*` poussé sur GitHub lance `.github/workflows/release.yml` (tests LuaJIT puis `BigWigsMods/packager@v2`, qui envoie sur CurseForge). Tag avec `alpha` → alpha, `beta` → bêta, sinon release. Secret GitHub `CF_API_KEY` ; ID du projet dans `## X-Curse-Project-ID` du `.toc`. `.pkgmeta` exclut `tests`, `CLAUDE.md`, `README.md`. Packager : `16???` = saveur `forever`.
+- Version : `## Version: @project-version@` remplacé par le packager ; `ns.VERSION` lu par `C_AddOns.GetAddOnMetadata`, `dev` dans le dépôt (jeton non remplacé).
 - Pas de build. En jeu : `/raidloot test <lien>` affiche son propre score, à comparer au tooltip FLB.
 
 ## Architecture
@@ -90,4 +92,5 @@ Valeurs par défaut dans `Config.DEFAULTS`, à ajuster après leur retour : qual
 - 2026-12-29 : classement visible du raid (option, désactivée par défaut) : messages `SHARE` / `AWARD`, scores et choix diffusés au raid, vue en lecture seule chez les membres. Fenêtre redimensionnable et mode compact (liste des objets masquée). 165 tests verts. Jamais vu en jeu.
 - 2026-12-29 : rapport de fin de soirée (`/raidloot report`, bouton « Annoncer » de l'historique) et vérification d'installation (`/raidloot check`). 176 tests verts. Jamais vu en jeu.
 - 2026-12-29 : `/raidloot diag` (API master loot) et nettoyage de l'historique (ligne ou soirée, 2 clics ; l'objet redevient attribuable). Suppression non diffusée aux membres d'une session partagée. 186 tests verts. Jamais vu en jeu.
+- 2026-12-29 : préparation CurseForge (`.pkgmeta`, workflow de release, `LICENSE` All Rights Reserved, `README.md`, version lue dans le `.toc`). 188 tests verts.
 - Prochaines étapes : vérifier le rendu en jeu (`/reload`, `/raidloot test <lien>`, `/raidloot`), puis tests à 2 joueurs en master loot (avec et sans partage), réglages par défaut selon le retour des officiers.
