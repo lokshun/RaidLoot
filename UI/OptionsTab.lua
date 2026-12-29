@@ -12,7 +12,7 @@ Tab.ITEM_HEIGHT = 52
 Tab.BINDING = "RAIDLOOT_TOGGLE"
 
 local page
-local rows = {}
+local rows, panels = {}, {}
 
 local function refreshRow(row)
     local item = row.item
@@ -57,7 +57,7 @@ local function createStepper(row, panel, y)
     end)
 end
 
-local function createRow(panel, item, y, width)
+local function createRow(panel, item, y)
     local row = { item = item }
     local id = item.key:upper()
     row.label = UI.Text(panel, "GameFontHighlight")
@@ -65,7 +65,6 @@ local function createRow(panel, item, y, width)
     row.label:SetText(L["OPTION_" .. id])
     row.help = UI.Text(panel, "GameFontHighlightSmall", UI.COLORS.muted)
     row.help:SetPoint("TOPLEFT", row.label, "BOTTOMLEFT", 0, -4)
-    row.help:SetWidth(width - 180)
     row.help:SetWordWrap(true)
     row.help:SetText(L["OPTION_HELP_" .. id])
 
@@ -86,14 +85,14 @@ local function createRow(panel, item, y, width)
     else
         createStepper(row, panel, y)
     end
+    row.panel = panel
     rows[#rows + 1] = row
 end
 
-local function createSection(index, section, width, height)
-    local column, line = (index - 1) % 2, math.floor((index - 1) / 2)
+local function createSection(index, section)
     local panel = CreateFrame("Frame", nil, page)
-    panel:SetSize(width, height)
-    panel:SetPoint("TOPLEFT", Tab.PADDING + column * (width + Tab.GAP), -Tab.PADDING - line * (height + Tab.GAP))
+    panel.index = index
+    panels[index] = panel
     UI.Fill(panel, UI.COLORS.panel)
     UI.Border(panel, UI.COLORS.line)
     local title = UI.Text(panel, "GameFontHighlightSmall", UI.COLORS.muted)
@@ -101,17 +100,30 @@ local function createSection(index, section, width, height)
     title:SetText(L["SECTION_" .. section:upper()])
     local items = ns.Options.InSection(section)
     if section == "access" then items[#items + 1] = { key = "keybinding", kind = "binding" } end
-    for i, item in ipairs(items) do createRow(panel, item, -34 - (i - 1) * Tab.ITEM_HEIGHT, width) end
+    for i, item in ipairs(items) do createRow(panel, item, -34 - (i - 1) * Tab.ITEM_HEIGHT) end
 end
 
 function Tab.Create(parent, width, height)
     page = parent
-    local panelWidth = (width - 2 * Tab.PADDING - Tab.GAP) / 2
-    local panelHeight = (height - 2 * Tab.PADDING - Tab.GAP - 24) / 2
-    for i, section in ipairs(ns.Options.SECTIONS) do createSection(i, section, panelWidth, panelHeight) end
+    for i, section in ipairs(ns.Options.SECTIONS) do createSection(i, section) end
     local footer = UI.Text(page, "GameFontHighlightSmall", UI.COLORS.muted)
     footer:SetPoint("BOTTOMLEFT", Tab.PADDING, 14)
     footer:SetText(L.OPTIONS_FOOTER)
+    Tab.Layout(width, height)
+end
+
+function Tab.Layout(width, height)
+    if not page then return end
+    local panelWidth = math.floor((width - 2 * Tab.PADDING - Tab.GAP) / 2)
+    local panelHeight = math.floor((height - 2 * Tab.PADDING - Tab.GAP - 24) / 2)
+    for _, panel in ipairs(panels) do
+        local column, line = (panel.index - 1) % 2, math.floor((panel.index - 1) / 2)
+        panel:ClearAllPoints()
+        panel:SetSize(panelWidth, panelHeight)
+        panel:SetPoint("TOPLEFT", Tab.PADDING + column * (panelWidth + Tab.GAP),
+            -Tab.PADDING - line * (panelHeight + Tab.GAP))
+    end
+    for _, row in ipairs(rows) do row.help:SetWidth(panelWidth - 180) end
 end
 
 function Tab.Row(key)

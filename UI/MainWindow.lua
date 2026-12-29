@@ -9,6 +9,9 @@ ns.MainWindow = Window
 Window.NAME = "RaidLootFrame"
 Window.WIDTH = 740
 Window.HEIGHT = 480
+Window.COMPACT_WIDTH = 530
+Window.MAX_WIDTH = 1400
+Window.MAX_HEIGHT = 1000
 Window.TITLE_HEIGHT = 36
 Window.TABS = { "loot", "history", "options" }
 
@@ -21,21 +24,67 @@ local function module(tab)
     return ns.OptionsTab
 end
 
-local function savePosition()
+local function saved()
     local db = ns.Config.db
-    if not db then return end
+    if not db then return {} end
+    db.window = db.window or {}
+    return db.window
+end
+
+local function savePosition()
+    local pos = saved()
     local point, _, relativePoint, x, y = frame:GetPoint()
-    db.window = { point = point, relativePoint = relativePoint, x = x, y = y }
+    pos.point, pos.relativePoint, pos.x, pos.y = point, relativePoint, x, y
+    pos.width, pos.height = frame:GetWidth(), frame:GetHeight()
 end
 
 local function restorePosition()
-    local pos = ns.Config.db and ns.Config.db.window
+    local pos = saved()
     frame:ClearAllPoints()
-    if pos and pos.point then
+    if pos.point then
         frame:SetPoint(pos.point, UIParent, pos.relativePoint, pos.x, pos.y)
     else
         frame:SetPoint("CENTER")
     end
+    if pos.width and pos.height then frame:SetSize(pos.width, pos.height) end
+end
+
+function Window.MinWidth()
+    return ns.LootTab.compact and Window.COMPACT_WIDTH or Window.WIDTH
+end
+
+function Window.UpdateBounds()
+    if not frame then return end
+    local minWidth = Window.MinWidth()
+    if frame.SetResizeBounds then
+        frame:SetResizeBounds(minWidth, Window.HEIGHT, Window.MAX_WIDTH, Window.MAX_HEIGHT)
+    elseif frame.SetMinResize then
+        frame:SetMinResize(minWidth, Window.HEIGHT)
+    end
+    local width = frame:GetWidth()
+    if width and width < minWidth then frame:SetWidth(minWidth) end
+end
+
+function Window.Layout(width, height)
+    Window.width, Window.height = width, height
+    local bodyWidth, bodyHeight = width - 2, height - Window.TITLE_HEIGHT - 2
+    for _, tab in ipairs(Window.TABS) do module(tab).Layout(bodyWidth, bodyHeight) end
+end
+
+local function createGrip()
+    local grip = CreateFrame("Button", nil, frame)
+    grip:SetSize(16, 16)
+    grip:SetPoint("BOTTOMRIGHT", -2, 2)
+    grip:SetFrameLevel((frame:GetFrameLevel() or 0) + 10)
+    grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+    grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+    grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+    grip:SetScript("OnMouseDown", function() frame:StartSizing("BOTTOMRIGHT") end)
+    grip:SetScript("OnMouseUp", function()
+        frame:StopMovingOrSizing()
+        savePosition()
+    end)
+    frame.grip = grip
 end
 
 local function createTabButton(i, tab)
@@ -64,6 +113,7 @@ local function create()
     frame:SetFrameStrata("HIGH")
     frame:SetClampedToScreen(true)
     frame:SetMovable(true)
+    frame:SetResizable(true)
     frame:EnableMouse(true)
     frame:RegisterForDrag("LeftButton")
     frame:SetScript("OnDragStart", frame.StartMoving)
@@ -110,7 +160,11 @@ local function create()
         frame.pages[tab] = page
         module(tab).Create(page, frame.body.width, frame.body.height)
     end
+    createGrip()
     restorePosition()
+    Window.UpdateBounds()
+    frame:SetScript("OnSizeChanged", function(_, width, height) Window.Layout(width, height) end)
+    Window.Layout(frame:GetWidth() or Window.WIDTH, frame:GetHeight() or Window.HEIGHT)
 end
 
 function Window.IsShown()

@@ -33,12 +33,9 @@ end
 function Interest.Answer(request, choice)
     if not ns.Session.CHOICES[choice] or not close(request) then return false end
     request.choice = choice
-    if request.replyTo then
-        ns.Comm.Send("WHISPER", request.replyTo, "CHOICE", request.sid, request.itemID, choice)
-    else
-        local session = ns.sessions[request.sid]
-        if session then session:SetChoice(request.itemID, UnitName("player"), choice) end
-    end
+    local session = ns.sessions[request.sid]
+    if session then session:SetChoice(request.itemID, UnitName("player"), choice) end
+    ns.Reply(request.sid, request.replyTo, ns.Comm.Serialize("CHOICE", request.sid, request.itemID, choice))
     return true
 end
 

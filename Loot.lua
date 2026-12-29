@@ -64,6 +64,7 @@ function Loot.OnLootOpened()
 
     local session = ns.Session.New(ns.Session.NewId(time()), UnitName("player"))
     session.boss = Loot.BossName()
+    session.shared = ns.Config.Get("rankingVisibleToRaid") == true
     local links = {}
     for _, s in ipairs(items) do
         local itemID = session:AddItem(s.link)
@@ -76,6 +77,7 @@ function Loot.OnLootOpened()
     ns.SetCurrentSession(session)
 
     ns.Comm.Send(channel, nil, "HELLO", ns.VERSION)
+    if session.shared then ns.Comm.Send(channel, nil, "SHARE", session.id, session.boss) end
     for _, text in ipairs(ns.Comm.PackLoot(session.id, links)) do
         ns.Comm.SendRaw(channel, nil, text)
     end

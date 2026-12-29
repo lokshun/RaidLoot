@@ -14,6 +14,7 @@ Options.ITEMS = {
             return string.format("|c%s%s|r", Options.QUALITY_COLORS[v], L["QUALITY_" .. v])
         end,
     },
+    { key = "rankingVisibleToRaid", section = "loot", kind = "toggle" },
     { key = "popupOnlyUpgrades", section = "popup", kind = "toggle" },
     {
         key = "popupTimeout", section = "popup", kind = "stepper", min = 15, max = 120, step = 15,

@@ -10,16 +10,39 @@ Tab.LIST_WIDTH = 210
 Tab.ROW_HEIGHT = 30
 Tab.NIGHT_HEIGHT = 34
 Tab.COLUMNS = {
-    { key = "time", x = 8, width = 40 },
-    { key = "item", x = 48, width = 152 },
-    { key = "player", x = 200, width = 76 },
-    { key = "gain", x = 276, width = 48, right = true },
-    { key = "choice", x = 334, width = 66 },
-    { key = "boss", x = 404, width = 84 },
+    { key = "time", width = 40 },
+    { key = "item", width = 152 },
+    { key = "player", width = 76 },
+    { key = "gain", width = 48, right = true },
+    { key = "choice", width = 76 },
+    { key = "boss", width = 88 },
 }
 
 local page, left, right, nightContent, tableContent, exportScroll
-local nightButtons, rowFrames = {}, {}
+local nightButtons, rowFrames, columnHeaders = {}, {}, {}
+
+local function columns()
+    return Tab.columns or ns.Present.Columns(Tab.COLUMNS, 0, "item")
+end
+
+local function applyColumns(row)
+    for _, column in ipairs(columns()) do
+        if column.key == "item" then
+            row.item:ClearAllPoints()
+            row.item:SetPoint("LEFT", column.x, 0)
+            row.cells.item:ClearAllPoints()
+            row.cells.item:SetPoint("LEFT", column.x + 26, 0)
+            row.cells.item:SetWidth(column.width - 30)
+        elseif column.key == "choice" then
+            row.pill:ClearAllPoints()
+            row.pill:SetPoint("LEFT", column.x + 10, 0)
+        else
+            row.cells[column.key]:ClearAllPoints()
+            row.cells[column.key]:SetPoint("LEFT", column.x, 0)
+            row.cells[column.key]:SetWidth(column.width)
+        end
+    end
+end
 
 local function createNightButton()
     local b = CreateFrame("Button", nil, nightContent)
@@ -49,25 +72,20 @@ local function createRow(i)
     for _, column in ipairs(Tab.COLUMNS) do
         if column.key == "item" then
             row.item = UI.ItemButton(row, 20)
-            row.item:SetPoint("LEFT", column.x, 0)
             row.cells.item = UI.Text(row, "GameFontHighlight")
-            row.cells.item:SetPoint("LEFT", column.x + 26, 0)
-            row.cells.item:SetWidth(column.width - 30)
         elseif column.key == "choice" then
             row.pill = UI.Pill(row)
-            row.pill:SetPoint("LEFT", column.x, 0)
         else
             local cell = UI.Text(row, "GameFontHighlight")
-            cell:SetPoint("LEFT", column.x, 0)
-            cell:SetWidth(column.width)
             if column.right then cell:SetJustifyH("RIGHT") end
             row.cells[column.key] = cell
         end
     end
+    applyColumns(row)
     return row
 end
 
-local function createExport(width)
+local function createExport()
     local box = CreateFrame("Frame", nil, right)
     box:SetPoint("TOPLEFT", 16, -74)
     box:SetPoint("BOTTOMRIGHT", -16, 56)
@@ -81,7 +99,6 @@ local function createExport(width)
     editBox:SetMultiLine(true)
     editBox:SetMaxLetters(0)
     editBox:SetFontObject(ChatFontNormal)
-    editBox:SetWidth(width - 50)
     editBox:SetAutoFocus(false)
     editBox:EnableMouse(true)
     editBox:SetScript("OnEscapePressed", function() Tab.SetExporting(false) end)
@@ -92,7 +109,7 @@ local function createExport(width)
     right.export = box
 end
 
-function Tab.Create(parent, width)
+function Tab.Create(parent, width, height)
     page = parent
     left = CreateFrame("Frame", nil, page)
     left:SetPoint("TOPLEFT")
@@ -125,20 +142,18 @@ function Tab.Create(parent, width)
     right.columns:SetPoint("TOPLEFT", 16, -52)
     right.columns:SetPoint("TOPRIGHT", -16, -52)
     right.columns:SetHeight(14)
-    for _, column in ipairs(Tab.COLUMNS) do
+    for i, column in ipairs(Tab.COLUMNS) do
         local fs = UI.Text(right.columns, "GameFontHighlightSmall", UI.COLORS.muted)
-        fs:SetPoint("LEFT", column.x, 0)
-        fs:SetWidth(column.width)
         if column.right then fs:SetJustifyH("RIGHT") end
         fs:SetText(L["HISTORY_COLUMN_" .. column.key:upper()])
+        columnHeaders[i] = fs
     end
     local tableScroll
     tableScroll, tableContent = UI.Scroll(right)
     tableScroll:SetPoint("TOPLEFT", 16, -70)
     tableScroll:SetPoint("BOTTOMRIGHT", -16, 56)
-    tableContent:SetWidth(width - Tab.LIST_WIDTH - 33)
     right.table = tableScroll
-    createExport(width - Tab.LIST_WIDTH)
+    createExport()
 
     local line = UI.Tex(right, "BORDER", UI.COLORS.line)
     line:SetPoint("BOTTOMLEFT", 16, 46)
@@ -153,6 +168,22 @@ function Tab.Create(parent, width)
     page.empty = UI.Text(page, "GameFontHighlight", UI.COLORS.muted)
     page.empty:SetPoint("CENTER")
     page.empty:SetText(L.HISTORY_EMPTY)
+    Tab.Layout(width, height)
+end
+
+function Tab.Layout(width)
+    if not page then return end
+    local contentWidth = width - Tab.LIST_WIDTH - 33
+    tableContent:SetWidth(contentWidth)
+    right.export.editBox:SetWidth(contentWidth - 16)
+    Tab.columns = ns.Present.Columns(Tab.COLUMNS, contentWidth, "item")
+    for i, column in ipairs(Tab.columns) do
+        local fs = columnHeaders[i]
+        fs:ClearAllPoints()
+        fs:SetPoint("LEFT", column.key == "choice" and column.x + 10 or column.x, 0)
+        fs:SetWidth(column.width)
+    end
+    for _, row in ipairs(rowFrames) do applyColumns(row) end
 end
 
 local function fillNights(nights)

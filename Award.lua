@@ -31,14 +31,29 @@ function Award.Remaining(item)
     return item.count - #(item.awarded or {})
 end
 
-function Award.Record(session, item, player)
+local function mark(session, item, player)
     item.awarded = item.awarded or {}
     item.awarded[#item.awarded + 1] = player
     ns.received[player] = (ns.received[player] or 0) + 1
     ns.History.RecordAward(session, item, player)
+end
+
+function Award.Record(session, item, player)
+    mark(session, item, player)
     ns.Announce.Send({ string.format(L.AWARD_ANNOUNCE, item.itemString, player) })
+    local channel = session.shared and ns.Loot.GroupChannel()
+    if channel then ns.Comm.Send(channel, nil, "AWARD", session.id, item.itemID, player) end
     if ns.Session.onChange then ns.Session.onChange(session) end
     ns.MainWindow.Refresh()
+end
+
+function Award.Apply(session, itemID, player)
+    local item = session.items[itemID]
+    if not (item and player) or Award.Remaining(item) <= 0 then return false end
+    mark(session, item, player)
+    if ns.Session.onChange then ns.Session.onChange(session) end
+    ns.MainWindow.Refresh()
+    return true
 end
 
 function Award.Give(session, itemID, player)

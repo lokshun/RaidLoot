@@ -92,11 +92,28 @@ function ns.ClassOf(player)
 end
 
 function ns.SetCurrentSession(session)
+    ns.AddSession(session)
+    ns.LootTab.Show(session)
+end
+
+function ns.AddSession(session)
     ns.sessions[session.id] = session
     ns.sessionOrder[#ns.sessionOrder + 1] = session
     ns.currentSession = session
     session.started = session.started or GetTime()
-    ns.LootTab.Show(session)
+end
+
+function ns.Reply(sid, replyTo, text)
+    local session = ns.sessions[sid]
+    local channel = session and session.shared and ns.Loot.GroupChannel()
+    if channel then
+        Comm.SendRaw(channel, nil, text)
+    elseif replyTo then
+        Comm.SendRaw("WHISPER", replyTo, text)
+    else
+        return false
+    end
+    return true
 end
 
 Session.onChange = function()
@@ -109,11 +126,9 @@ function ns.ScoreLoot(sid, links, replyTo)
         local itemID = Session.ItemID(link)
         if itemID then
             Score.EvaluateWhenReady(link, function(result)
-                if replyTo then
-                    Comm.SendRaw("WHISPER", replyTo, Comm.EncodeScore(sid, itemID, result or {}))
-                elseif ns.sessions[sid] then
-                    ns.sessions[sid]:SetScore(itemID, me, result or {})
-                end
+                local session = ns.sessions[sid]
+                if session then session:SetScore(itemID, me, result or {}) end
+                ns.Reply(sid, replyTo, Comm.EncodeScore(sid, itemID, result or {}))
                 ns.Interest.Consider(sid, itemID, link, result, replyTo)
             end)
         end
@@ -135,26 +150,48 @@ Comm.On("HI", function(sender, fields)
     ns.MainWindow.Refresh()
 end)
 
+Comm.On("SHARE", function(sender, fields)
+    if sender == UnitName("player") or not ns.IsFromMasterLooter(sender) then return end
+    if ns.sessions[fields[1]] then return end
+    local session = Session.New(fields[1], sender)
+    session.shared = true
+    session.boss = Comm.Decode(fields[2])
+    ns.AddSession(session)
+    ns.LootTab.Track(session)
+end)
+
 Comm.On("LOOT", function(sender, fields)
     if sender == UnitName("player") or not ns.IsFromMasterLooter(sender) then return end
     local links = {}
     for i = 2, #fields do links[#links + 1] = fields[i] end
+    local session = ns.sessions[fields[1]]
+    if session and session.shared then
+        for _, link in ipairs(links) do session:AddItem(link) end
+        ns.MainWindow.Refresh()
+    end
     ns.ScoreLoot(fields[1], links, sender)
 end)
+
+local function receives(session, sender)
+    if not session or sender == UnitName("player") then return false end
+    return session.ml == UnitName("player") or session.shared == true
+end
 
 Comm.On("SCORE", function(sender, fields)
     local sid, itemID, data = Comm.DecodeScore(fields)
     local session = ns.sessions[sid]
-    if session and session.ml == UnitName("player") then
-        session:SetScore(itemID, sender, data)
-    end
+    if receives(session, sender) then session:SetScore(itemID, sender, data) end
 end)
 
 Comm.On("CHOICE", function(sender, fields)
     local session = ns.sessions[fields[1]]
-    if session and session.ml == UnitName("player") then
-        session:SetChoice(Comm.DecodeNumber(fields[2]), sender, fields[3])
-    end
+    if receives(session, sender) then session:SetChoice(Comm.DecodeNumber(fields[2]), sender, fields[3]) end
+end)
+
+Comm.On("AWARD", function(sender, fields)
+    local session = ns.sessions[fields[1]]
+    if not (session and session.shared and session.ml == sender) or sender == UnitName("player") then return end
+    ns.Award.Apply(session, Comm.DecodeNumber(fields[2]), Comm.Decode(fields[3]))
 end)
 
 function ns.RunTest(link)

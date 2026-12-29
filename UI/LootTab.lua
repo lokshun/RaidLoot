@@ -11,27 +11,60 @@ Tab.LIST_WIDTH = 210
 Tab.ROW_HEIGHT = 26
 Tab.ITEM_HEIGHT = 40
 Tab.HEADER_HEIGHT = 22
+Tab.GAIN_TEXT = 48
 Tab.COLUMNS = {
-    { key = "rank", x = 8, width = 22 },
-    { key = "player", x = 30, width = 96 },
-    { key = "spec", x = 126, width = 76 },
-    { key = "gain", x = 202, width = 140 },
-    { key = "choice", x = 342, width = 74 },
-    { key = "pctBis", x = 416, width = 38, right = true },
-    { key = "received", x = 454, width = 34, right = true },
+    { key = "rank", width = 22 },
+    { key = "player", width = 96 },
+    { key = "spec", width = 76 },
+    { key = "gain", width = 140 },
+    { key = "choice", width = 74 },
+    { key = "pctBis", width = 38, right = true },
+    { key = "received", width = 34, right = true },
 }
+Tab.VIEWER_ROSTER = setmetatable({}, { __index = function() return { flb = 0 } end })
 Tab.COUNTS = { "need", "off", "pass", "waiting" }
 Tab.COUNT_LABELS = { need = "CHOICE_NEED", off = "CHOICE_OFF", pass = "CHOICE_PASS", waiting = "STATUS_WAITING" }
 
-local page, left, right, listContent, rankContent
-local listHeaders, listItems, rankRows = {}, {}, {}
+local page, left, right, divider, listContent, rankContent
+local listHeaders, listItems, rankRows, columnHeaders = {}, {}, {}, {}
 
 local function malus()
     return ns.Config.Get("equityMalus")
 end
 
+function Tab.IsOwner(session)
+    session = session or Tab.session
+    return session ~= nil and session.ml == UnitName("player")
+end
+
 local function buildRows(session, itemID)
-    return ns.Ranking.BuildRows(session, itemID, ns.GroupMembers(), ns.roster, malus(), ns.received)
+    local roster = Tab.IsOwner(session) and ns.roster or Tab.VIEWER_ROSTER
+    return ns.Ranking.BuildRows(session, itemID, ns.GroupMembers(), roster, malus(), ns.received)
+end
+
+local function columns()
+    return Tab.columns or ns.Present.Columns(Tab.COLUMNS, 0, "gain")
+end
+
+local function applyColumns(row)
+    for _, column in ipairs(columns()) do
+        if column.key == "gain" then
+            row.bar:ClearAllPoints()
+            row.bar:SetPoint("LEFT", column.x, 0)
+            row.bar.width = column.width - Tab.GAIN_TEXT - 8
+            row.bar:SetWidth(row.bar.width)
+            row.cells.gain:ClearAllPoints()
+            row.cells.gain:SetPoint("LEFT", column.x + column.width - Tab.GAIN_TEXT - 4, 0)
+        elseif column.key == "choice" then
+            row.pill:ClearAllPoints()
+            row.pill:SetPoint("LEFT", column.x, 0)
+        else
+            row.cells[column.key]:ClearAllPoints()
+            row.cells[column.key]:SetPoint("LEFT", column.x, 0)
+            row.cells[column.key]:SetWidth(column.width)
+        end
+    end
+    if row.bar.fraction then UI.SetBar(row.bar, row.bar.fraction, row.bar.color) end
 end
 
 local function createHeader(parent)
@@ -82,22 +115,18 @@ local function createRankRow(i)
     for _, column in ipairs(Tab.COLUMNS) do
         if column.key == "gain" then
             row.bar = UI.Bar(row, 84, 6)
-            row.bar:SetPoint("LEFT", column.x, 0)
             row.cells.gain = UI.Text(row, "GameFontHighlight")
-            row.cells.gain:SetPoint("LEFT", column.x + 88, 0)
-            row.cells.gain:SetWidth(48)
+            row.cells.gain:SetWidth(Tab.GAIN_TEXT)
             row.cells.gain:SetJustifyH("RIGHT")
         elseif column.key == "choice" then
             row.pill = UI.Pill(row)
-            row.pill:SetPoint("LEFT", column.x, 0)
         else
             local cell = UI.Text(row, "GameFontHighlight")
-            cell:SetPoint("LEFT", column.x, 0)
-            cell:SetWidth(column.width)
             if column.right then cell:SetJustifyH("RIGHT") end
             row.cells[column.key] = cell
         end
     end
+    applyColumns(row)
     row:SetScript("OnClick", function(self) Tab.SelectPlayer(self.player) end)
     return row
 end
@@ -128,12 +157,11 @@ local function createHeaderArea()
 end
 
 local function createColumns()
-    for _, column in ipairs(Tab.COLUMNS) do
+    for i, column in ipairs(Tab.COLUMNS) do
         local fs = UI.Text(right, "GameFontHighlightSmall", UI.COLORS.muted)
-        fs:SetPoint("TOPLEFT", 16 + column.x, -72)
-        fs:SetWidth(column.width)
         if column.right then fs:SetJustifyH("RIGHT") end
         fs:SetText(column.key == "rank" and "#" or L["COLUMN_" .. column.key:upper()])
+        columnHeaders[i] = fs
     end
 end
 
@@ -145,8 +173,17 @@ local function createActions()
     right.missing = UI.Text(right, "GameFontHighlightSmall", UI.COLORS.muted)
     right.missing:SetPoint("BOTTOMLEFT", 24, 54)
     right.missing:SetPoint("RIGHT", right, "RIGHT", -16, 0)
+    right.listButton = UI.Button(right, "<", "secondary", 28, 28)
+    right.listButton:SetPoint("BOTTOMLEFT", 16, 10)
+    right.listButton:SetScript("OnClick", function() Tab.SetCompact(not Tab.compact) end)
+    right.listButton:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(Tab.compact and L.LIST_SHOW or L.LIST_HIDE)
+        GameTooltip:Show()
+    end)
+    right.listButton:SetScript("OnLeave", UI.HideTooltip)
     right.hint = UI.Text(right, "GameFontHighlightSmall", UI.COLORS.muted)
-    right.hint:SetPoint("BOTTOMLEFT", 16, 18)
+    right.hint:SetPoint("LEFT", right.listButton, "RIGHT", 10, 0)
     right.giveButton = UI.Button(right, "", "primary", 160, 28)
     right.giveButton:SetPoint("BOTTOMRIGHT", -16, 10)
     right.giveButton:SetScript("OnClick", function() Tab.Give() end)
@@ -162,9 +199,7 @@ function Tab.Create(parent, width, height)
     left:SetPoint("BOTTOMLEFT")
     left:SetWidth(Tab.LIST_WIDTH)
     UI.Fill(left, UI.COLORS.side)
-    local divider = UI.Tex(page, "BORDER", UI.COLORS.line)
-    divider:SetPoint("TOPLEFT", Tab.LIST_WIDTH, 0)
-    divider:SetPoint("BOTTOMLEFT", Tab.LIST_WIDTH, 0)
+    divider = UI.Tex(page, "BORDER", UI.COLORS.line)
     divider:SetWidth(1)
 
     local listScroll
@@ -174,15 +209,12 @@ function Tab.Create(parent, width, height)
     listContent:SetWidth(Tab.LIST_WIDTH)
 
     right = CreateFrame("Frame", nil, page)
-    right:SetPoint("TOPLEFT", Tab.LIST_WIDTH + 1, 0)
-    right:SetPoint("BOTTOMRIGHT")
     createHeaderArea()
     createColumns()
     local rankScroll
     rankScroll, rankContent = UI.Scroll(right)
     rankScroll:SetPoint("TOPLEFT", 16, -88)
     rankScroll:SetPoint("BOTTOMRIGHT", -16, 72)
-    rankContent:SetWidth(width - Tab.LIST_WIDTH - 33)
     createActions()
 
     page.empty = UI.Text(page, "GameFontHighlight", UI.COLORS.muted)
@@ -199,6 +231,53 @@ function Tab.Create(parent, width, height)
         elapsed = 0
         Tab.RefreshTimer()
     end)
+    Tab.compact = ns.Config.db and ns.Config.db.window and ns.Config.db.window.compact or false
+    Tab.Layout(width, height)
+end
+
+function Tab.ListWidth()
+    return Tab.compact and 0 or Tab.LIST_WIDTH + 1
+end
+
+function Tab.Layout(width)
+    if not page then return end
+    Tab.width = width
+    local listWidth = Tab.ListWidth()
+    if Tab.compact then
+        left:Hide()
+        divider:Hide()
+    else
+        left:Show()
+        divider:Show()
+        divider:ClearAllPoints()
+        divider:SetPoint("TOPLEFT", Tab.LIST_WIDTH, 0)
+        divider:SetPoint("BOTTOMLEFT", Tab.LIST_WIDTH, 0)
+    end
+    right:ClearAllPoints()
+    right:SetPoint("TOPLEFT", listWidth, 0)
+    right:SetPoint("BOTTOMRIGHT")
+    local contentWidth = width - listWidth - 32
+    rankContent:SetWidth(contentWidth)
+    Tab.columns = ns.Present.Columns(Tab.COLUMNS, contentWidth, "gain")
+    for i, column in ipairs(Tab.columns) do
+        local fs = columnHeaders[i]
+        fs:ClearAllPoints()
+        fs:SetPoint("TOPLEFT", 16 + column.x, -72)
+        fs:SetWidth(column.width)
+    end
+    for _, row in ipairs(rankRows) do applyColumns(row) end
+    right.listButton.label:SetText(Tab.compact and ">" or "<")
+end
+
+function Tab.SetCompact(on)
+    Tab.compact = on and true or false
+    if ns.Config.db then
+        ns.Config.db.window = ns.Config.db.window or {}
+        ns.Config.db.window.compact = Tab.compact
+    end
+    ns.MainWindow.UpdateBounds()
+    Tab.Layout(Tab.width)
+    Tab.Refresh()
 end
 
 local function fillList()
@@ -283,6 +362,14 @@ end
 
 local function fillActions(item)
     local b = right.giveButton
+    if not Tab.IsOwner() then
+        b:Hide()
+        right.announceButton:Hide()
+        right.hint:SetText(string.format(L.SHARED_BY, Tab.session.ml))
+        return
+    end
+    b:Show()
+    right.announceButton:Show()
     if ns.Award.Remaining(item) <= 0 then
         b.label:SetText(L.GIVE_DONE)
         UI.SetStyle(b, "done")
@@ -322,7 +409,12 @@ end
 
 function Tab.Refresh()
     if not page then return end
+    if not Tab.session and #ns.sessionOrder > 0 then
+        Tab.session = ns.sessionOrder[#ns.sessionOrder]
+        Tab.itemID = Tab.session.order[1]
+    end
     local session = Tab.session
+    if session and not Tab.itemID then Tab.itemID = session.order[1] end
     local item = session and session.items[Tab.itemID]
     if not item then
         left:Hide()
@@ -362,6 +454,7 @@ function Tab.SelectItem(itemID, session)
 end
 
 function Tab.SelectPlayer(player)
+    if not Tab.IsOwner() then return end
     Tab.selected = player
     Tab.confirming = false
     Tab.Refresh()
@@ -388,6 +481,15 @@ end
 
 function Tab.Button(name)
     return right and right[name .. "Button"]
+end
+
+function Tab.Track(session)
+    if not Tab.session or not Tab.IsOwner(Tab.session) then
+        Tab.session = session
+        Tab.itemID = nil
+        Tab.selected = nil
+    end
+    ns.MainWindow.Refresh()
 end
 
 function Tab.Show(session)

@@ -32,8 +32,8 @@ Chaque fichier reçoit `local ADDON, ns = ...`. Tout passe par `ns`, aucune glob
 | `UI/Popup.lua` | cartes sombres empilées en haut de l'écran, recyclées ; gains colorés, barre de compte à rebours (`OnUpdate` + `GetTime`), boutons Besoin / Off-spé / Passer | via stub (`WowStub.Widget`) |
 | `UI/Theme.lua` | `ns.UI` : palette sombre (`COLORS`, `PILLS`, `BUTTONS`), textures plates `SetColorTexture`, bordure 1 px, boutons, pastilles, barres, interrupteurs, défilement à la molette, icône d'objet avec tooltip, couleur de qualité lue dans le lien | via stub |
 | `Present.lua` | présentation pure : `Kind` / `ChoiceLabel` / `FormatRow`, `Split` (sans addon à part), `Counts`, `Responses`, `ItemStatus`, `GainBar`, `TimeLeft` | oui |
-| `UI/MainWindow.lua` | fenêtre unique `RaidLootFrame` (740 × 480, déplaçable, position dans `RaidLootDB.window`, Échap ferme), onglets Loot / Historique / Options ; `Show(tab)`, `Toggle(tab)`, `Refresh` (onglet affiché seulement) | via stub |
-| `UI/LootTab.lua` | objets de toutes les sessions groupés par boss (statut par objet), en-tête (compteurs, temps restant), classement avec barre de gain, ligne « Sans addon / Sans FLB », boutons Annoncer et Donner (2 clics : choisir la ligne, puis « Confirmer ? ») ; état vide | via stub |
+| `UI/MainWindow.lua` | fenêtre unique `RaidLootFrame` (740 × 480 min, 530 en mode compact, 1400 × 1000 max ; poignée en bas à droite, `SetResizeBounds` ou repli `SetMinResize`), position et taille dans `RaidLootDB.window`, Échap ferme ; onglets Loot / Historique / Options ; `Show(tab)`, `Toggle(tab)`, `Refresh` (onglet affiché seulement), `Layout` (chaque onglet a `Layout(largeur, hauteur)`) | via stub |
+| `UI/LootTab.lua` | objets de toutes les sessions groupés par boss (statut par objet), en-tête (compteurs, temps restant), classement avec barre de gain (colonne Gain élargie avec la fenêtre : `Present.Columns`), ligne « Sans addon / Sans FLB », boutons Annoncer et Donner (2 clics : choisir la ligne, puis « Confirmer ? ») ; bouton ‹ › pour masquer la liste (mode compact, gardé dans `RaidLootDB.window.compact`) ; session d'un autre ML = lecture seule (sans boutons, roster supposé équipé) ; état vide | via stub |
 | `Tooltip.lua` | top 3 (`Ranking.Top`) ajouté au tooltip d'objet (`GameTooltip`, `ItemRefTooltip`) si une session contient l'objet (la plus récente via `ns.sessionOrder`) ; hook `TooltipDataProcessor` (`data.id`), repli `OnTooltipSetItem` | oui (via stub) |
 | `Announce.lua` | top 3 en chat (`C_ChatInfo.SendChatMessage`, repli `SendChatMessage`) sur RAID / PARTY, affichage local en solo ; lignes partagées avec le tooltip (`Tooltip.TopLines`) | oui (via stub) |
 | `Award.lua` | attribution : `LootTab.Give` (2 clics) → `GiveMasterLoot(slot, candidat)` si l'API existe et que le corps est ouvert ; sinon enregistrement « manuel ». Annonce en chat, `item.awarded`, `ns.received` (objets reçus ce soir, colonne « Reçus », malus équité) | oui (API master loot simulée seulement dans `award_spec`) |
@@ -46,7 +46,7 @@ Chaque fichier reçoit `local ADDON, ns = ...`. Tout passe par `ns`, aucune glob
 | `Bindings.xml` | raccourci `RAIDLOOT_TOGGLE` → `SlashCmdList.RAIDLOOT("show")` (chargé sans entrée au `.toc`, comme FLB) | non |
 | `Core.lua` | événements, handlers réseau, slash, détection master looter | via `tests/wow_stub.lua` |
 
-Protocole (préfixe `RaidLoot`) : `HELLO` → `HI^version^flbApi` ; `LOOT^sid^lien...` (ML → RAID) ; `SCORE^sid^itemID^gainMain^gainOff^spec^pctBis` (membre → ML, whisper) ; `CHOICE^sid^itemID^need|off|pass` (membre → ML, whisper). Pas de message `AWARD` : l'attribution est annoncée en chat.
+Protocole (préfixe `RaidLoot`) : `HELLO` → `HI^version^flbApi` ; `SHARE^sid^boss` (ML → RAID, seulement si `rankingVisibleToRaid`, avant `LOOT`) ; `LOOT^sid^lien...` (ML → RAID) ; `SCORE^sid^itemID^gainMain^gainOff^spec^pctBis` et `CHOICE^sid^itemID^need|off|pass` (membre → ML en whisper, ou → RAID si la session est partagée ; le ML diffuse aussi son propre `SCORE`) ; `AWARD^sid^itemID^joueur` (ML → RAID, session partagée seulement ; accepté du seul ML). L'attribution est aussi annoncée en chat.
 
 ## Conventions
 
@@ -71,7 +71,7 @@ Protocole (préfixe `RaidLoot`) : `HELLO` → `HI^version^flbApi` ; `LOOT^sid^li
 
 ## Décisions en attente des officiers
 
-Valeurs par défaut dans `Config.DEFAULTS`, à ajuster après leur retour : qualité min (épique = 4), classement visible du ML seul, popup seulement si upgrade, Besoin main spé avant Off-spé, malus équité à 0, install obligatoire.
+Valeurs par défaut dans `Config.DEFAULTS`, à ajuster après leur retour : qualité min (épique = 4), classement visible du ML seul (`rankingVisibleToRaid = false`, réglable dans Options > Butin), popup seulement si upgrade, Besoin main spé avant Off-spé, malus équité à 0, install obligatoire.
 
 ## État (mettre à jour en fin de session)
 
@@ -85,4 +85,5 @@ Valeurs par défaut dans `Config.DEFAULTS`, à ajuster après leur retour : qual
 - 2026-12-29 : historique (`History.lua`, `UI/HistoryWindow.lua`). Nom du boss = cible morte au moment du loot (`UnitNameFromGUID` n'est vu que dans un commentaire de QuestieTrace, pas utilisé). Test anti-globales ajouté. 123 tests verts. Jamais vu en jeu.
 - 2026-12-29 : page d'options : qualité min (inhabituel → légendaire), popup seulement pour les améliorations, délai de réponse (15 → 120 s), malus équité (0 → 10 %). `rankingVisibleToRaid` reste dans `Config.DEFAULTS` mais n'est pas exposée : la fonction n'existe pas. 132 tests verts. Jamais vu en jeu.
 - 2026-12-29 : refonte UX/UI d'après la maquette validée (https://claude.ai/artifact/6H31zPMP919cAcBpqrP9SC) : une fenêtre à 3 onglets, style sombre plat, options dans l'addon, popup avec compte à rebours, bouton de minicarte, menu des addons, raccourci. Attribution en 2 clics dans la fenêtre (plus de `StaticPopup`). 149 tests verts. Jamais vu en jeu.
-- Prochaines étapes : vérifier le rendu en jeu (`/reload`, `/raidloot test <lien>`, `/raidloot`), puis tests à 2 joueurs en master loot, réglages par défaut selon le retour des officiers.
+- 2026-12-29 : classement visible du raid (option, désactivée par défaut) : messages `SHARE` / `AWARD`, scores et choix diffusés au raid, vue en lecture seule chez les membres. Fenêtre redimensionnable et mode compact (liste des objets masquée). 165 tests verts. Jamais vu en jeu.
+- Prochaines étapes : vérifier le rendu en jeu (`/reload`, `/raidloot test <lien>`, `/raidloot`), puis tests à 2 joueurs en master loot (avec et sans partage), réglages par défaut selon le retour des officiers.

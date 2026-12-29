@@ -155,6 +155,7 @@ end
 
 function UI.SetBar(bar, fraction, color)
     bar.fraction = fraction
+    bar.color = color
     if not fraction or fraction <= 0 then
         bar.fill:Hide()
         return

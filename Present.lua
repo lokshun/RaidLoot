@@ -100,6 +100,21 @@ function Present.ItemStatus(item, rows)
     return string.format(L.STATUS_ANSWERS, answered, total), "waiting"
 end
 
+Present.COLUMN_START = 8
+
+function Present.Columns(columns, width, flex)
+    local total = Present.COLUMN_START
+    for _, column in ipairs(columns) do total = total + column.width end
+    local extra = math.max(0, math.floor(width - total))
+    local out, x = {}, Present.COLUMN_START
+    for i, column in ipairs(columns) do
+        local w = column.width + (column.key == flex and extra or 0)
+        out[i] = { key = column.key, x = x, width = w, right = column.right }
+        x = x + w
+    end
+    return out
+end
+
 function Present.TimeLeft(started, timeout, now)
     if not started then return 0 end
     return math.max(0, math.floor(started + timeout - now + 0.5))
