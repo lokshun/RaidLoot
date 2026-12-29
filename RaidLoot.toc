@@ -5,6 +5,7 @@
 ## Version: @project-version@
 ## Author: lokshun
 ## X-License: All Rights Reserved
+## X-Curse-Project-ID: 1917664
 ## Dependencies: ForeverLevelingBiS
 ## SavedVariables: RaidLootDB
 ## IconTexture: Interface\Icons\INV_Misc_Coin_01
