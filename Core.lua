@@ -234,6 +234,8 @@ SlashCmdList.RAIDLOOT = function(input)
         if not ns.History.Announce(ns.History.NightKey(time())) then ns.Print(L.REPORT_EMPTY) end
     elseif command == "check" then
         ns.Check.Run()
+    elseif command == "diag" then
+        ns.Diag.Run()
     elseif command == "options" then
         ns.MainWindow.Toggle("options")
     elseif command == "history" then

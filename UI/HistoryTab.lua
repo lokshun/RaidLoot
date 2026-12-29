@@ -15,7 +15,8 @@ Tab.COLUMNS = {
     { key = "player", width = 76 },
     { key = "gain", width = 48, right = true },
     { key = "choice", width = 76 },
-    { key = "boss", width = 88 },
+    { key = "boss", width = 70 },
+    { key = "delete", width = 22 },
 }
 
 local page, left, right, nightContent, tableContent, exportScroll
@@ -36,6 +37,9 @@ local function applyColumns(row)
         elseif column.key == "choice" then
             row.pill:ClearAllPoints()
             row.pill:SetPoint("LEFT", column.x + 10, 0)
+        elseif column.key == "delete" then
+            row.delete:ClearAllPoints()
+            row.delete:SetPoint("LEFT", column.x, 0)
         else
             row.cells[column.key]:ClearAllPoints()
             row.cells[column.key]:SetPoint("LEFT", column.x, 0)
@@ -75,6 +79,9 @@ local function createRow(i)
             row.cells.item = UI.Text(row, "GameFontHighlight")
         elseif column.key == "choice" then
             row.pill = UI.Pill(row)
+        elseif column.key == "delete" then
+            row.delete = UI.Button(row, "x", "ghost", 20, 20)
+            row.delete:SetScript("OnClick", function() Tab.Delete(i) end)
         else
             local cell = UI.Text(row, "GameFontHighlight")
             if column.right then cell:SetJustifyH("RIGHT") end
@@ -137,6 +144,9 @@ function Tab.Create(parent, width, height)
     right.title:SetPoint("TOPLEFT", 16, -16)
     right.sub = UI.Text(right, "GameFontHighlightSmall", UI.COLORS.muted)
     right.sub:SetPoint("BOTTOMLEFT", right.title, "BOTTOMRIGHT", 10, 1)
+    right.deleteNightButton = UI.Button(right, L.HISTORY_DELETE_NIGHT, "ghost", 150, 24)
+    right.deleteNightButton:SetPoint("TOPRIGHT", -16, -12)
+    right.deleteNightButton:SetScript("OnClick", function() Tab.DeleteNight() end)
 
     right.columns = CreateFrame("Frame", nil, right)
     right.columns:SetPoint("TOPLEFT", 16, -52)
@@ -223,6 +233,9 @@ local function fillRow(row, entry)
     UI.SetPill(row.pill, entry.choice and L["CHOICE_" .. choice:upper()] or L.STATUS_NO_ANSWER, choice)
     row.cells.boss:SetText(entry.boss or "")
     row.cells.boss:SetTextColor(unpack(UI.COLORS.muted))
+    local confirming = Tab.confirm == row.index
+    UI.SetStyle(row.delete, confirming and "warn" or "ghost")
+    row.delete.label:SetText(confirming and "?" or "x")
 end
 
 function Tab.Refresh()
@@ -248,11 +261,15 @@ function Tab.Refresh()
     for i, entry in ipairs(entries) do
         Tab.lines[i] = ns.History.FormatEntry(entry)
         rowFrames[i] = rowFrames[i] or createRow(i)
+        rowFrames[i].index = i
         fillRow(rowFrames[i], entry)
         rowFrames[i]:Show()
     end
     for i = #entries + 1, #rowFrames do rowFrames[i]:Hide() end
     tableContent:SetHeight(math.max(1, #entries * (Tab.ROW_HEIGHT + 2)))
+    local confirmNight = Tab.confirm == "night"
+    UI.SetStyle(right.deleteNightButton, confirmNight and "warn" or "ghost")
+    right.deleteNightButton.label:SetText(confirmNight and L.GIVE_CONFIRM or L.HISTORY_DELETE_NIGHT)
 
     if Tab.exporting then
         right.columns:Hide()
@@ -271,17 +288,45 @@ function Tab.Refresh()
         right.exportButton.label:SetText(L.BUTTON_EXPORT)
         right.hint:SetText(L.HISTORY_NIGHT_HINT)
     end
+    if confirmNight then
+        right.hint:SetText(string.format(L.HISTORY_DELETE_NIGHT_HINT, #entries))
+    elseif entries[Tab.confirm] then
+        right.hint:SetText(string.format(L.HISTORY_DELETE_HINT, ns.History.ItemName(entries[Tab.confirm].link),
+            entries[Tab.confirm].player))
+    end
 end
 
 function Tab.SelectNight(key)
     Tab.night = key
     Tab.exporting = false
+    Tab.confirm = nil
     Tab.Refresh()
 end
 
 function Tab.SetExporting(on)
     Tab.exporting = on and true or false
+    Tab.confirm = nil
     Tab.Refresh()
+end
+
+function Tab.Delete(index)
+    if Tab.confirm ~= index then
+        Tab.confirm = index
+        Tab.Refresh()
+        return false
+    end
+    Tab.confirm = nil
+    return ns.History.Remove(Tab.night, index)
+end
+
+function Tab.DeleteNight()
+    if Tab.confirm ~= "night" then
+        Tab.confirm = "night"
+        Tab.Refresh()
+        return false
+    end
+    Tab.confirm = nil
+    return ns.History.RemoveNight(Tab.night)
 end
 
 function Tab.Button(name)

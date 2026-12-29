@@ -167,7 +167,7 @@ describe("Resizable window", function()
         expect.eq(width(ns.LootTab.columns, "gain"), 140 + 495 - 488)
         ns.MainWindow.Layout(1000, 600)
         expect.eq(width(ns.LootTab.columns, "gain"), 140 + (998 - 211 - 32) - 488)
-        expect.eq(width(ns.HistoryTab.columns, "item"), 152 + (998 - 210 - 33) - 488)
+        expect.eq(width(ns.HistoryTab.columns, "item"), 152 + (998 - 210 - 33) - 492)
     end)
 
     it("hides the item list in compact mode and remembers it", function()

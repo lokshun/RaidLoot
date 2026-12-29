@@ -32,4 +32,5 @@ Award.lua
 History.lua
 Options.lua
 Check.lua
+Diag.lua
 Core.lua

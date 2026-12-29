@@ -81,7 +81,45 @@ function History.RecordAward(session, item, player)
         choice = entry and entry.choice,
         boss = session.boss,
         class = ns.ClassOf(player),
+        sid = session.id,
     })
+end
+
+local function unaward(entry)
+    local session = entry.sid and ns.sessions[entry.sid]
+    local item = session and session.items[entry.itemID]
+    local awarded = item and item.awarded or {}
+    for i = #awarded, 1, -1 do
+        if awarded[i] == entry.player then
+            table.remove(awarded, i)
+            if ns.Session.onChange then ns.Session.onChange(session) end
+            return
+        end
+    end
+end
+
+local function removed()
+    ns.received = History.ReceivedTonight(time())
+    ns.MainWindow.Refresh()
+end
+
+function History.Remove(key, index)
+    local entries = store()[key]
+    local entry = entries and table.remove(entries, index)
+    if not entry then return false end
+    if #entries == 0 then store()[key] = nil end
+    unaward(entry)
+    removed()
+    return true
+end
+
+function History.RemoveNight(key)
+    local entries = store()[key]
+    if not entries then return false end
+    store()[key] = nil
+    for _, entry in ipairs(entries) do unaward(entry) end
+    removed()
+    return true
 end
 
 History.CHAT_LIMIT = 255

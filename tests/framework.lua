@@ -85,7 +85,7 @@ LOGIC_FILES = {
     "Locales/enUS.lua", "Locales/frFR.lua", "Config.lua", "Comm.lua", "Score.lua", "Session.lua", "Ranking.lua", "Loot.lua", "Interest.lua", "UI/Theme.lua", "Present.lua",
     "UI/Popup.lua", "UI/LootTab.lua", "UI/HistoryTab.lua", "UI/OptionsTab.lua", "UI/MainWindow.lua",
     "UI/MinimapButton.lua", "UI/OptionsPanel.lua", "Tooltip.lua", "Announce.lua", "Award.lua", "History.lua",
-    "Options.lua", "Check.lua",
+    "Options.lua", "Check.lua", "Diag.lua",
 }
 ALL_FILES = { unpack(LOGIC_FILES) }
 ALL_FILES[#ALL_FILES + 1] = "Core.lua"
