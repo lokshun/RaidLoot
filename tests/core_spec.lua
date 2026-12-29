@@ -14,6 +14,8 @@ describe("Globals", function()
         local allowed = {
             RaidLootDB = true, SLASH_RAIDLOOT1 = true, SLASH_RAIDLOOT2 = true,
             ForeverLevelingBiS_API = true, C_PartyInfo = true, issecretvalue = true,
+            RaidLoot_OnAddonCompartmentClick = true, BINDING_HEADER_RAIDLOOT = true,
+            BINDING_NAME_RAIDLOOT_TOGGLE = true,
         }
         for k in pairs(_G) do
             if not BASELINE_GLOBALS[k] and not allowed[k] then error("unexpected global: " .. tostring(k)) end

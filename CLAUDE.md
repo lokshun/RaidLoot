@@ -29,14 +29,21 @@ Chaque fichier reçoit `local ADDON, ns = ...`. Tout passe par `ns`, aucune glob
 | `Ranking.lua` | tri : groupe (need > off > none > pass > noaddon), gain utile, malus équité, % BiS croissant, nom | oui |
 | `Loot.lua` | ML : `LOOT_OPENED` → filtre qualité + équipable → session → `LOOT` au groupe ; dédoublonnage par GUID du corps ; slots gardés dans `item.slots` pour l'attribution | `Filter`/`SourceKey` purs ; reste via stub |
 | `Interest.lua` | demande d'intérêt : popup si gain utilisable (ou upgrade selon `popupOnlyUpgrades`), timeout `popupTimeout`, réponse → `CHOICE` au ML ou stockage local si on est le ML | oui (popup via stub) |
-| `UI/Popup.lua` | cadres empilés en haut de l'écran, recyclés ; boutons Besoin / Off-spé / Passer ; icône avec tooltip | via stub (`WowStub.Widget`) |
-| `UI/Common.lua` | `ns.UI` : fond de fenêtre, tooltip d'objet | via stub |
-| `UI/RankingWindow.lua` | fenêtre ML (`RaidLootRankingFrame`, déplaçable, Échap ferme) : onglet-icône par objet (8 max), lignes = `Ranking.BuildRows` ; `FormatRow` pur ; rafraîchie via `Session.onChange` et `HI` | `FormatRow` oui ; reste via stub |
+| `UI/Popup.lua` | cartes sombres empilées en haut de l'écran, recyclées ; gains colorés, barre de compte à rebours (`OnUpdate` + `GetTime`), boutons Besoin / Off-spé / Passer | via stub (`WowStub.Widget`) |
+| `UI/Theme.lua` | `ns.UI` : palette sombre (`COLORS`, `PILLS`, `BUTTONS`), textures plates `SetColorTexture`, bordure 1 px, boutons, pastilles, barres, interrupteurs, défilement à la molette, icône d'objet avec tooltip, couleur de qualité lue dans le lien | via stub |
+| `Present.lua` | présentation pure : `Kind` / `ChoiceLabel` / `FormatRow`, `Split` (sans addon à part), `Counts`, `Responses`, `ItemStatus`, `GainBar`, `TimeLeft` | oui |
+| `UI/MainWindow.lua` | fenêtre unique `RaidLootFrame` (740 × 480, déplaçable, position dans `RaidLootDB.window`, Échap ferme), onglets Loot / Historique / Options ; `Show(tab)`, `Toggle(tab)`, `Refresh` (onglet affiché seulement) | via stub |
+| `UI/LootTab.lua` | objets de toutes les sessions groupés par boss (statut par objet), en-tête (compteurs, temps restant), classement avec barre de gain, ligne « Sans addon / Sans FLB », boutons Annoncer et Donner (2 clics : choisir la ligne, puis « Confirmer ? ») ; état vide | via stub |
 | `Tooltip.lua` | top 3 (`Ranking.Top`) ajouté au tooltip d'objet (`GameTooltip`, `ItemRefTooltip`) si une session contient l'objet (la plus récente via `ns.sessionOrder`) ; hook `TooltipDataProcessor` (`data.id`), repli `OnTooltipSetItem` | oui (via stub) |
 | `Announce.lua` | top 3 en chat (`C_ChatInfo.SendChatMessage`, repli `SendChatMessage`) sur RAID / PARTY, affichage local en solo ; lignes partagées avec le tooltip (`Tooltip.TopLines`) | oui (via stub) |
-| `Award.lua` | attribution : clic sur une ligne → `StaticPopup` → `GiveMasterLoot(slot, candidat)` si l'API existe et que le corps est ouvert ; sinon enregistrement « manuel ». Annonce en chat, `item.awarded`, `ns.received` (objets reçus ce soir, colonne « Reçus », malus équité) | oui (API master loot simulée seulement dans `award_spec`) |
+| `Award.lua` | attribution : `LootTab.Give` (2 clics) → `GiveMasterLoot(slot, candidat)` si l'API existe et que le corps est ouvert ; sinon enregistrement « manuel ». Annonce en chat, `item.awarded`, `ns.received` (objets reçus ce soir, colonne « Reçus », malus équité) | oui (API master loot simulée seulement dans `award_spec`) |
 | `History.lua` | `RaidLootDB.history[soirée]` = liste `{time, itemID, link, player, gain, choice, boss}` ; soirée = date de `time - 6 h` (un raid après minuit reste sur sa soirée) ; `ReceivedTonight` recharge `ns.received` au login ; export texte | oui |
-| `UI/HistoryWindow.lua` | une soirée à la fois (‹ ›), bouton « Exporter » → zone de texte à copier ; `/raidloot history` | via stub |
+| `UI/HistoryTab.lua` | soirées à gauche (`History.NightLabel` : « Ce soir », jour de la semaine), tableau heure / objet / joueur (couleur de classe, `class` gardée dans l'historique) / gain / choix / boss ; « Exporter » bascule vers une zone de texte sélectionnée | via stub |
+| `Options.lua` | modèle des options réglables (`Options.ITEMS` : section, bornes, pas, affichage ; `SECTIONS`, `InSection`) ; `Step` sans dérive des décimales, `Toggle` ; rafraîchit la fenêtre et le bouton de minicarte | oui |
+| `UI/OptionsTab.lua` | 4 blocs (Butin, Popup, Équité, Accès), interrupteurs et sélecteurs − / + (pas de curseur : modèles peu fiables sur ce client), raccourci lu par `GetBindingKey` | via stub |
+| `UI/MinimapButton.lua` | bouton maison (textures Blizzard, modèle `BetterCharacterStats/FoofiMinimap.lua`) : clic = Loot, clic droit = Options, glisser = angle `minimapAngle` ; `Position` / `AngleTo` purs | oui (calcul) ; reste via stub |
+| `UI/OptionsPanel.lua` | page minimale dans Options > AddOns : bouton « Ouvrir RaidLoot » | via stub |
+| `Bindings.xml` | raccourci `RAIDLOOT_TOGGLE` → `SlashCmdList.RAIDLOOT("show")` (chargé sans entrée au `.toc`, comme FLB) | non |
 | `Core.lua` | événements, handlers réseau, slash, détection master looter | via `tests/wow_stub.lua` |
 
 Protocole (préfixe `RaidLoot`) : `HELLO` → `HI^version^flbApi` ; `LOOT^sid^lien...` (ML → RAID) ; `SCORE^sid^itemID^gainMain^gainOff^spec^pctBis` (membre → ML, whisper) ; `CHOICE^sid^itemID^need|off|pass` (membre → ML, whisper). Pas de message `AWARD` : l'attribution est annoncée en chat.
@@ -52,7 +59,9 @@ Protocole (préfixe `RaidLoot`) : `HELLO` → `HI^version^flbApi` ; `LOOT^sid^li
 - Valeurs secrètes : ce client a `issecretvalue`. Toute valeur lue d'une API sensible (loot method…) passe par `ns.IsSecret` avant comparaison.
 - Git : toujours commiter sur `master`, jamais de branche. Commit seulement sur demande.
 - Indentation 4 espaces. Pas de commentaires superflus.
-- Slash : `/raidloot`, `/rloot` (pas `/rl`, souvent pris par les macros de reload).
+- Slash : `/raidloot`, `/rloot` (pas `/rl`, souvent pris par les macros de reload). Sans argument : ouvre la fenêtre ; `help` liste les commandes.
+- Globales autorisées en plus : `RaidLoot_OnAddonCompartmentClick` (`## AddonCompartmentFunc`), `BINDING_HEADER_RAIDLOOT`, `BINDING_NAME_RAIDLOOT_TOGGLE`.
+- Pas de `:upper()` sur un texte traduit ou un nom de boss : `string.upper` casse les accents (« ACCèS »).
 
 ## À vérifier en jeu
 
@@ -73,4 +82,6 @@ Valeurs par défaut dans `Config.DEFAULTS`, à ajuster après leur retour : qual
 - 2026-12-29 : annonce /raid (`Announce.lua`) : bouton « Annoncer » de la fenêtre + `/raidloot announce`, pour l'objet affiché. Une ligne d'en-tête avec le lien puis une ligne par joueur. 103 tests verts. Jamais vu en jeu.
 - 2026-12-29 : attribution (`Award.lua`), clic sur une ligne + confirmation. Objets en double : un slot par copie. 113 tests verts. Jamais vu en jeu ; API master loot non vérifiée.
 - 2026-12-29 : historique (`History.lua`, `UI/HistoryWindow.lua`). Nom du boss = cible morte au moment du loot (`UnitNameFromGUID` n'est vu que dans un commentaire de QuestieTrace, pas utilisé). Test anti-globales ajouté. 123 tests verts. Jamais vu en jeu.
-- Prochaines étapes : toutes les fonctions du doc officiers sont posées. Restent : tests en jeu (2 joueurs, master loot), réglages selon le retour des officiers, page d'options éventuelle.
+- 2026-12-29 : page d'options : qualité min (inhabituel → légendaire), popup seulement pour les améliorations, délai de réponse (15 → 120 s), malus équité (0 → 10 %). `rankingVisibleToRaid` reste dans `Config.DEFAULTS` mais n'est pas exposée : la fonction n'existe pas. 132 tests verts. Jamais vu en jeu.
+- 2026-12-29 : refonte UX/UI d'après la maquette validée (https://claude.ai/artifact/6H31zPMP919cAcBpqrP9SC) : une fenêtre à 3 onglets, style sombre plat, options dans l'addon, popup avec compte à rebours, bouton de minicarte, menu des addons, raccourci. Attribution en 2 clics dans la fenêtre (plus de `StaticPopup`). 149 tests verts. Jamais vu en jeu.
+- Prochaines étapes : vérifier le rendu en jeu (`/reload`, `/raidloot test <lien>`, `/raidloot`), puis tests à 2 joueurs en master loot, réglages par défaut selon le retour des officiers.

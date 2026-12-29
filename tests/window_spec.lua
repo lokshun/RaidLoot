@@ -54,9 +54,9 @@ describe("Ranking.BuildRows", function()
     end)
 end)
 
-describe("RankingWindow.FormatRow", function()
+describe("Present.FormatRow", function()
     local ns = loadAddon(ALL_FILES)
-    local F = ns.RankingWindow.FormatRow
+    local F = ns.Present.FormatRow
 
     it("shows gain, choice and % of BiS for a scored row", function()
         local t = F({ player = "Bob", spec = "fire", scored = true, gainMain = 0.1, choice = "need", pctBis = 0.82 })
@@ -77,7 +77,7 @@ describe("RankingWindow.FormatRow", function()
     end)
 end)
 
-describe("RankingWindow in a raid", function()
+describe("Loot tab in a raid", function()
     local function boot(apiOpts)
         ForeverLevelingBiS_API = WowStub.FakeFLB(apiOpts or {})
         WowStub.raid = { { name = "Moi", class = "WARRIOR" }, { name = "Bob", class = "MAGE" } }
@@ -95,8 +95,9 @@ describe("RankingWindow in a raid", function()
     it("opens on the first item when the master looter loots a boss", function()
         local ns = boot({ gains = { [101] = { 0.06 } } })
         WowStub.Fire("LOOT_OPENED")
-        local W = ns.RankingWindow
-        expect.truthy(W.IsShown())
+        local W = ns.LootTab
+        expect.truthy(ns.MainWindow.IsShown())
+        expect.eq(ns.MainWindow.tab, "loot")
         expect.eq(W.itemID, 101)
         expect.same(names(W.rows), { "Moi", "Bob" })
         expect.eq(W.rows[2].reason, "noaddon")
@@ -106,7 +107,7 @@ describe("RankingWindow in a raid", function()
         local ns = boot({ gains = { [101] = { 0.06 } } })
         WowStub.raid = { { name = "Moi-Méphisto", class = "WARRIOR" }, { name = "Bob-Méphisto", class = "MAGE" } }
         WowStub.Fire("LOOT_OPENED")
-        local rows = ns.RankingWindow.rows
+        local rows = ns.LootTab.rows
         expect.same(names(rows), { "Moi", "Bob" })
         expect.truthy(rows[1].scored)
         expect.falsy(rows[1].noaddon)
@@ -119,7 +120,7 @@ describe("RankingWindow in a raid", function()
         local sid = ns.currentSession.id
         WowStub.Fire("CHAT_MSG_ADDON", "RaidLoot", "HI^0.1.0^9", "WHISPER", "Bob-Méphisto")
         WowStub.Fire("CHAT_MSG_ADDON", "RaidLoot", "SCORE^" .. sid .. "^101^0.15^-^fire^0.8", "WHISPER", "Bob-Méphisto")
-        expect.same(names(ns.RankingWindow.rows), { "Bob", "Moi" })
+        expect.same(names(ns.LootTab.rows), { "Bob", "Moi" })
     end)
 
     it("refreshes when a member answers", function()
@@ -127,10 +128,10 @@ describe("RankingWindow in a raid", function()
         WowStub.Fire("LOOT_OPENED")
         local sid = ns.currentSession.id
         WowStub.Fire("CHAT_MSG_ADDON", "RaidLoot", "HI^0.1.0^9", "WHISPER", "Bob")
-        expect.truthy(ns.RankingWindow.rows[1].waiting or ns.RankingWindow.rows[2].waiting)
+        expect.truthy(ns.LootTab.rows[1].waiting or ns.LootTab.rows[2].waiting)
         WowStub.Fire("CHAT_MSG_ADDON", "RaidLoot", "SCORE^" .. sid .. "^101^0.15^-^fire^0.8", "WHISPER", "Bob")
         WowStub.Fire("CHAT_MSG_ADDON", "RaidLoot", "CHOICE^" .. sid .. "^101^need", "WHISPER", "Bob")
-        local top = ns.RankingWindow.rows[1]
+        local top = ns.LootTab.rows[1]
         expect.eq(top.player, "Bob")
         expect.eq(top.choice, "need")
     end)
@@ -138,18 +139,98 @@ describe("RankingWindow in a raid", function()
     it("switches item when a tab is selected", function()
         local ns = boot()
         WowStub.Fire("LOOT_OPENED")
-        ns.RankingWindow.SelectItem(102)
-        expect.eq(ns.RankingWindow.itemID, 102)
+        ns.LootTab.SelectItem(102)
+        expect.eq(ns.LootTab.itemID, 102)
     end)
 
-    it("toggles with /raidloot show", function()
+    it("toggles with /raidloot show, with an empty state before any loot", function()
         local ns = boot()
         SlashCmdList.RAIDLOOT("show")
-        expect.truthy(WowStub.printed[#WowStub.printed]:find("No loot"))
+        expect.truthy(ns.MainWindow.IsShown())
+        expect.same(ns.LootTab.rows, {})
+        SlashCmdList.RAIDLOOT("show")
+        expect.falsy(ns.MainWindow.IsShown())
         WowStub.Fire("LOOT_OPENED")
-        SlashCmdList.RAIDLOOT("show")
-        expect.falsy(ns.RankingWindow.IsShown())
-        SlashCmdList.RAIDLOOT("show")
-        expect.truthy(ns.RankingWindow.IsShown())
+        expect.truthy(ns.MainWindow.IsShown())
+        expect.eq(#ns.LootTab.rows, 2)
+    end)
+
+    it("switches tabs from the tab buttons and the slash commands", function()
+        local ns = boot()
+        SlashCmdList.RAIDLOOT("options")
+        expect.eq(ns.MainWindow.tab, "options")
+        ns.MainWindow.TabButton("history").scripts.OnClick()
+        expect.eq(ns.MainWindow.tab, "history")
+        SlashCmdList.RAIDLOOT("history")
+        expect.falsy(ns.MainWindow.IsShown())
+        expect.truthy(UISpecialFrames[1] == "RaidLootFrame")
+    end)
+
+    it("shows the players without the addon apart from the ranking", function()
+        local ns = boot({ gains = { [101] = { 0.06 } } })
+        WowStub.Fire("LOOT_OPENED")
+        expect.same(names(ns.LootTab.ranked), { "Moi" })
+    end)
+
+    it("keeps the selected player while scores arrive, and resets it on another item", function()
+        local ns = boot()
+        WowStub.Fire("LOOT_OPENED")
+        local sid = ns.currentSession.id
+        ns.LootTab.SelectPlayer("Bob")
+        WowStub.Fire("CHAT_MSG_ADDON", "RaidLoot", "SCORE^" .. sid .. "^101^0.15^-^fire^0.8", "WHISPER", "Bob")
+        expect.eq(ns.LootTab.selected, "Bob")
+        ns.LootTab.SelectItem(102)
+        expect.isNil(ns.LootTab.selected)
+    end)
+end)
+
+describe("Present", function()
+    local ns = loadAddon(ALL_FILES)
+    local P = ns.Present
+    local rows = {
+        { player = "A", scored = true, choice = "need", gainMain = 0.2 },
+        { player = "B", scored = true, choice = "off", gainOff = 0.1 },
+        { player = "C", scored = true, choice = "pass", gainMain = 0.3 },
+        { player = "D", waiting = true },
+        { player = "E", scored = true, gainMain = -0.02 },
+        { player = "F", noaddon = true, reason = "noaddon" },
+        { player = "G", noaddon = true, reason = "noflb" },
+    }
+
+    it("counts choices and players still waiting", function()
+        expect.same(P.Counts(rows), { need = 1, off = 1, pass = 1, waiting = 1 })
+    end)
+
+    it("counts answers among players with the addon", function()
+        local answered, total = P.Responses(rows)
+        expect.eq(answered, 4)
+        expect.eq(total, 5)
+    end)
+
+    it("puts players without the addon or FLB on one line", function()
+        local ranked, noaddon, noflb = P.Split(rows)
+        expect.eq(#ranked, 5)
+        expect.eq(P.MissingLine(noaddon, noflb), "No addon: F  ·  No FLB: G")
+        expect.eq(P.MissingLine({}, {}), "")
+    end)
+
+    it("sizes the gain bar against the best gain", function()
+        expect.eq(P.MaxGain(rows, 0), 0.3)
+        expect.near(P.GainBar(0.15, 0.3), 0.5)
+        expect.eq(P.GainBar(-0.02, 0.3), 0)
+        expect.eq(P.GainBar(nil, 0.3), 0)
+        expect.eq(P.GainBar(0.1, 0), 0)
+    end)
+
+    it("gives an item's status", function()
+        expect.same({ P.ItemStatus({ awarded = { "A" } }, rows) }, { "Given to A", "done" })
+        expect.same({ P.ItemStatus({}, rows) }, { "4/5 answers", "waiting" })
+        expect.same({ P.ItemStatus({}, { rows[1] }) }, { "1/1 answers, to give", "ready" })
+    end)
+
+    it("counts down the time left to answer", function()
+        expect.eq(P.TimeLeft(1000, 60, 1020), 40)
+        expect.eq(P.TimeLeft(1000, 60, 1100), 0)
+        expect.eq(P.TimeLeft(nil, 60, 1020), 0)
     end)
 end)

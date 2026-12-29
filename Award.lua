@@ -38,7 +38,7 @@ function Award.Record(session, item, player)
     ns.History.RecordAward(session, item, player)
     ns.Announce.Send({ string.format(L.AWARD_ANNOUNCE, item.itemString, player) })
     if ns.Session.onChange then ns.Session.onChange(session) end
-    ns.HistoryWindow.Refresh()
+    ns.MainWindow.Refresh()
 end
 
 function Award.Give(session, itemID, player)

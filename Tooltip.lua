@@ -22,7 +22,7 @@ function Tooltip.TopLines(session, itemID)
     local lines = {}
     for i, entry in ipairs(top) do
         lines[i] = string.format("%d. %s %s (%s)", i, entry.player,
-            ns.FormatGain(ns.Ranking.RelevantGain(entry)), ns.RankingWindow.FormatRow(entry).choice)
+            ns.FormatGain(ns.Ranking.RelevantGain(entry)), ns.Present.ChoiceLabel(entry))
     end
     if #lines == 0 then lines[1] = L.TOOLTIP_NOBODY end
     return lines

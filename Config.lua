@@ -9,6 +9,8 @@ Config.DEFAULTS = {
     popupTimeout = 60,
     equityMalus = 0,
     rankingVisibleToRaid = false,
+    minimapButton = true,
+    minimapAngle = 225,
 }
 
 function Config.Init(db)

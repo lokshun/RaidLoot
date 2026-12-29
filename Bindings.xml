@@ -1,0 +1,5 @@
+<Bindings>
+    <Binding name="RAIDLOOT_TOGGLE" header="RAIDLOOT" category="ADDONS">
+        SlashCmdList.RAIDLOOT("show")
+    </Binding>
+</Bindings>

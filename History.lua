@@ -23,6 +23,15 @@ function History.Add(entry)
     return key
 end
 
+function History.NightLabel(key, now)
+    local y, m, d = key:match("^(%d+)-(%d+)-(%d+)$")
+    if not y then return key end
+    local label = string.format("%s/%s", d, m)
+    if key == History.NightKey(now or time()) then return L.TONIGHT .. " - " .. label end
+    local wday = date("*t", time({ year = tonumber(y), month = tonumber(m), day = tonumber(d), hour = 12 })).wday
+    return L["WEEKDAY_" .. wday] .. " " .. label
+end
+
 function History.Nights()
     local keys = {}
     for key in pairs(store()) do keys[#keys + 1] = key end
@@ -71,5 +80,6 @@ function History.RecordAward(session, item, player)
         gain = entry and ns.Ranking.RelevantGain(entry),
         choice = entry and entry.choice,
         boss = session.boss,
+        class = ns.ClassOf(player),
     })
 end

@@ -5,6 +5,8 @@
 ## Version: 0.1.0
 ## Dependencies: ForeverLevelingBiS
 ## SavedVariables: RaidLootDB
+## IconTexture: Interface\Icons\INV_Misc_Coin_01
+## AddonCompartmentFunc: RaidLoot_OnAddonCompartmentClick
 
 Locales\enUS.lua
 Locales\frFR.lua
@@ -15,12 +17,18 @@ Session.lua
 Ranking.lua
 Loot.lua
 Interest.lua
-UI\Common.lua
+UI\Theme.lua
+Present.lua
 UI\Popup.lua
-UI\RankingWindow.lua
-UI\HistoryWindow.lua
+UI\LootTab.lua
+UI\HistoryTab.lua
+UI\OptionsTab.lua
+UI\MainWindow.lua
+UI\MinimapButton.lua
+UI\OptionsPanel.lua
 Tooltip.lua
 Announce.lua
 Award.lua
 History.lua
+Options.lua
 Core.lua

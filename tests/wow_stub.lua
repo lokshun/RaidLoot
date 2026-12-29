@@ -47,14 +47,26 @@ function WowStub.Reset()
     end
     RAID_CLASS_COLORS = { WARRIOR = { r = 0.78, g = 0.61, b = 0.43 }, MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
     UISpecialFrames = {}
-    ACCEPT, CANCEL = "Accept", "Cancel"
-    StaticPopupDialogs = {}
-    WowStub.popups = {}
-    StaticPopup_Show = function(which, arg1, arg2, data)
-        WowStub.popups[#WowStub.popups + 1] = { which = which, arg1 = arg1, arg2 = arg2, data = data }
-    end
+    WowStub.combat = false
+    InCombatLockdown = function() return WowStub.combat end
+    WowStub.settings = { registered = {}, opened = {} }
+    Settings = {
+        RegisterCanvasLayoutCategory = function(frame, name)
+            return { frame = frame, name = name, GetID = function() return name end }
+        end,
+        RegisterAddOnCategory = function(category)
+            table.insert(WowStub.settings.registered, category)
+        end,
+        OpenToCategory = function(id) table.insert(WowStub.settings.opened, id) end,
+    }
     GiveMasterLoot = nil
     GetMasterLootCandidate = nil
+    WowStub.now = 1000
+    GetTime = function() return WowStub.now end
+    WowStub.cursor = { 0, 0 }
+    GetCursorPosition = function() return WowStub.cursor[1], WowStub.cursor[2] end
+    WowStub.bindings = {}
+    GetBindingKey = function(name) return WowStub.bindings[name] end
 
     WowStub.group = "raid"
     WowStub.loot = {}
@@ -93,6 +105,7 @@ function WowStub.Reset()
         return frame
     end
     UIParent = WowStub.Widget()
+    Minimap = WowStub.Widget()
     GameTooltip = WowStub.Widget()
     ItemRefTooltip = WowStub.Widget()
     WowStub.tooltipPostCalls = {}
@@ -115,6 +128,8 @@ function WowStub.Widget(fields)
     function widget:GetScript(name) return self.scripts[name] end
     function widget:SetText(text) self.text = text end
     function widget:GetText() return self.text end
+    function widget:SetChecked(value) self.checked = value end
+    function widget:GetChecked() return self.checked end
     widget.enabled = true
     function widget:Enable() self.enabled = true end
     function widget:Disable() self.enabled = false end
@@ -134,12 +149,6 @@ function WowStub.Widget(fields)
             return noop
         end,
     })
-end
-
-function WowStub.AcceptPopup()
-    local popup = table.remove(WowStub.popups)
-    StaticPopupDialogs[popup.which].OnAccept(nil, popup.data)
-    return popup
 end
 
 function WowStub.MasterLootAPI(candidates)

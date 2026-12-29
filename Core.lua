@@ -84,15 +84,23 @@ function ns.GroupMembers()
     return members
 end
 
+function ns.ClassOf(player)
+    for _, member in ipairs(ns.GroupMembers()) do
+        if member.name == player then return member.class end
+    end
+    return nil
+end
+
 function ns.SetCurrentSession(session)
     ns.sessions[session.id] = session
     ns.sessionOrder[#ns.sessionOrder + 1] = session
     ns.currentSession = session
-    ns.RankingWindow.Show(session)
+    session.started = session.started or GetTime()
+    ns.LootTab.Show(session)
 end
 
-Session.onChange = function(session)
-    if session == ns.RankingWindow.session then ns.RankingWindow.Refresh() end
+Session.onChange = function()
+    if ns.MainWindow.tab == "loot" then ns.MainWindow.Refresh() end
 end
 
 function ns.ScoreLoot(sid, links, replyTo)
@@ -124,7 +132,7 @@ end)
 
 Comm.On("HI", function(sender, fields)
     ns.roster[sender] = { version = Comm.Decode(fields[1]), flb = Comm.DecodeNumber(fields[2]) }
-    ns.RankingWindow.Refresh()
+    ns.MainWindow.Refresh()
 end)
 
 Comm.On("LOOT", function(sender, fields)
@@ -170,6 +178,13 @@ function ns.RunTest(link)
     end)
 end
 
+BINDING_HEADER_RAIDLOOT = L.WINDOW_TITLE
+BINDING_NAME_RAIDLOOT_TOGGLE = L.BINDING_TOGGLE
+
+function RaidLoot_OnAddonCompartmentClick(_, input)
+    ns.MinimapButton.OnClick(type(input) == "table" and input.buttonName or input)
+end
+
 SLASH_RAIDLOOT1 = "/raidloot"
 SLASH_RAIDLOOT2 = "/rloot"
 SlashCmdList.RAIDLOOT = function(input)
@@ -177,15 +192,13 @@ SlashCmdList.RAIDLOOT = function(input)
     if command == "test" then
         ns.RunTest(rest)
     elseif command == "announce" then
-        if not (ns.RankingWindow.session and ns.RankingWindow.Announce()) then ns.Print(L.NO_SESSION) end
+        if not (ns.LootTab.session and ns.LootTab.Announce()) then ns.Print(L.NO_SESSION) end
+    elseif command == "options" then
+        ns.MainWindow.Toggle("options")
     elseif command == "history" then
-        ns.HistoryWindow.Toggle()
-    elseif command == "show" then
-        if ns.currentSession then
-            ns.RankingWindow.Toggle(ns.currentSession)
-        else
-            ns.Print(L.NO_SESSION)
-        end
+        ns.MainWindow.Toggle("history")
+    elseif command == "show" or command == "" then
+        ns.MainWindow.Toggle("loot")
     else
         ns.Print(L.HELP)
     end
@@ -206,6 +219,8 @@ frame:SetScript("OnEvent", function(_, event, ...)
         C_ChatInfo.RegisterAddonMessagePrefix(ns.PREFIX)
         ns.roster[UnitName("player")] = { version = ns.VERSION, flb = flbVersion() }
         ns.Tooltip.Install()
+        ns.OptionsPanel.Register()
+        ns.MinimapButton.Update()
         if Score.IsAvailable() then
             ForeverLevelingBiS_API.OnChanged(Score.Invalidate)
         else
