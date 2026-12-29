@@ -31,4 +31,5 @@ Announce.lua
 Award.lua
 History.lua
 Options.lua
+Check.lua
 Core.lua

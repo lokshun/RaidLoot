@@ -23,6 +23,7 @@ local specs = {
     "tests/history_spec.lua",
     "tests/options_spec.lua",
     "tests/share_spec.lua",
+    "tests/report_spec.lua",
 }
 
 for _, spec in ipairs(specs) do

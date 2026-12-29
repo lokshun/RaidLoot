@@ -83,3 +83,48 @@ function History.RecordAward(session, item, player)
         class = ns.ClassOf(player),
     })
 end
+
+History.CHAT_LIMIT = 255
+
+local function appendWrapped(lines, prefix, parts)
+    local current = prefix
+    for i, part in ipairs(parts) do
+        local candidate = current .. (i > 1 and ", " or "") .. part
+        if i > 1 and #candidate > History.CHAT_LIMIT then
+            lines[#lines + 1] = current .. ","
+            current = "  " .. part
+        else
+            current = candidate
+        end
+    end
+    lines[#lines + 1] = current
+end
+
+function History.Summary(key, now)
+    local entries = History.Night(key)
+    if #entries == 0 then return nil end
+    local items, players = {}, {}
+    for _, entry in ipairs(entries) do
+        if not items[entry.player] then
+            items[entry.player] = {}
+            players[#players + 1] = entry.player
+        end
+        table.insert(items[entry.player], History.ItemName(entry.link))
+    end
+    table.sort(players, function(a, b)
+        if #items[a] ~= #items[b] then return #items[a] > #items[b] end
+        return a < b
+    end)
+    local lines = { string.format(L.REPORT_HEADER, History.NightLabel(key, now), #entries, #players) }
+    for _, player in ipairs(players) do
+        appendWrapped(lines, string.format(L.REPORT_PLAYER, player, #items[player]), items[player])
+    end
+    return lines
+end
+
+function History.Announce(key)
+    local lines = key and History.Summary(key)
+    if not lines then return false end
+    ns.Announce.Send(lines)
+    return true
+end
