@@ -35,8 +35,10 @@ function Award.Record(session, item, player)
     item.awarded = item.awarded or {}
     item.awarded[#item.awarded + 1] = player
     ns.received[player] = (ns.received[player] or 0) + 1
+    ns.History.RecordAward(session, item, player)
     ns.Announce.Send({ string.format(L.AWARD_ANNOUNCE, item.itemString, player) })
     if ns.Session.onChange then ns.Session.onChange(session) end
+    ns.HistoryWindow.Refresh()
 end
 
 function Award.Give(session, itemID, player)

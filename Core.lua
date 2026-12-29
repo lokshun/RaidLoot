@@ -178,6 +178,8 @@ SlashCmdList.RAIDLOOT = function(input)
         ns.RunTest(rest)
     elseif command == "announce" then
         if not (ns.RankingWindow.session and ns.RankingWindow.Announce()) then ns.Print(L.NO_SESSION) end
+    elseif command == "history" then
+        ns.HistoryWindow.Toggle()
     elseif command == "show" then
         if ns.currentSession then
             ns.RankingWindow.Toggle(ns.currentSession)
@@ -196,7 +198,10 @@ frame:RegisterEvent("CHAT_MSG_ADDON")
 frame:RegisterEvent("LOOT_OPENED")
 frame:SetScript("OnEvent", function(_, event, ...)
     if event == "ADDON_LOADED" then
-        if ... == ADDON then RaidLootDB = ns.Config.Init(RaidLootDB) end
+        if ... == ADDON then
+            RaidLootDB = ns.Config.Init(RaidLootDB)
+            ns.received = ns.History.ReceivedTonight(time())
+        end
     elseif event == "PLAYER_LOGIN" then
         C_ChatInfo.RegisterAddonMessagePrefix(ns.PREFIX)
         ns.roster[UnitName("player")] = { version = ns.VERSION, flb = flbVersion() }

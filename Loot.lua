@@ -46,6 +46,11 @@ function Loot.GroupChannel()
     return nil
 end
 
+function Loot.BossName()
+    if UnitExists("target") and UnitIsDead("target") then return UnitName("target") end
+    return nil
+end
+
 function Loot.OnLootOpened()
     if not ns.Score.IsAvailable() or not ns.IsMasterLooter() then return nil end
     local channel = Loot.GroupChannel()
@@ -58,6 +63,7 @@ function Loot.OnLootOpened()
     if seenSources[key] then return nil end
 
     local session = ns.Session.New(ns.Session.NewId(time()), UnitName("player"))
+    session.boss = Loot.BossName()
     local links = {}
     for _, s in ipairs(items) do
         local itemID = session:AddItem(s.link)

@@ -8,6 +8,19 @@ local function boot(apiOpts)
     return ns
 end
 
+describe("Globals", function()
+    it("defines no global besides the saved variables and the slash command", function()
+        boot({})
+        local allowed = {
+            RaidLootDB = true, SLASH_RAIDLOOT1 = true, SLASH_RAIDLOOT2 = true,
+            ForeverLevelingBiS_API = true, C_PartyInfo = true, issecretvalue = true,
+        }
+        for k in pairs(_G) do
+            if not BASELINE_GLOBALS[k] and not allowed[k] then error("unexpected global: " .. tostring(k)) end
+        end
+    end)
+end)
+
 describe("Core boot", function()
     it("creates the saved variables with defaults", function()
         boot({})

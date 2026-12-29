@@ -3,6 +3,9 @@ package.path = "./tests/?.lua;" .. package.path
 local T = require("framework")
 require("wow_stub")
 T.beforeEach = WowStub.Reset
+WowStub.Reset()
+BASELINE_GLOBALS = {}
+for k in pairs(_G) do BASELINE_GLOBALS[k] = true end
 
 local specs = {
     "tests/config_spec.lua",
@@ -17,6 +20,7 @@ local specs = {
     "tests/tooltip_spec.lua",
     "tests/announce_spec.lua",
     "tests/award_spec.lua",
+    "tests/history_spec.lua",
 }
 
 for _, spec in ipairs(specs) do

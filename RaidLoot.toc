@@ -18,7 +18,9 @@ Interest.lua
 UI\Common.lua
 UI\Popup.lua
 UI\RankingWindow.lua
+UI\HistoryWindow.lua
 Tooltip.lua
 Announce.lua
 Award.lua
+History.lua
 Core.lua

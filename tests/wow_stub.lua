@@ -18,6 +18,7 @@ function WowStub.Reset()
     GetLocale = function() return WowStub.locale end
     UnitName = function(unit)
         if unit == "player" then return WowStub.player end
+        if unit == "target" and WowStub.target then return WowStub.target.name end
         return WowStub.units and WowStub.units[unit]
     end
     UnitIsGroupLeader = function(name) return WowStub.leaders[name] end
@@ -25,6 +26,11 @@ function WowStub.Reset()
     C_PartyInfo = nil
     issecretvalue = nil
     time = os.time
+    date = os.date
+    WowStub.target = nil
+    UnitExists = function(unit) return unit == "target" and WowStub.target ~= nil end
+    UnitIsDead = function(unit) return unit == "target" and WowStub.target ~= nil and WowStub.target.dead end
+    ChatFontNormal = {}
 
     WowStub.raid = { { name = "Moi", class = "WARRIOR" } }
     WowStub.classes = { player = "WARRIOR" }
@@ -109,6 +115,9 @@ function WowStub.Widget(fields)
     function widget:GetScript(name) return self.scripts[name] end
     function widget:SetText(text) self.text = text end
     function widget:GetText() return self.text end
+    widget.enabled = true
+    function widget:Enable() self.enabled = true end
+    function widget:Disable() self.enabled = false end
     function widget:Show() self.shown = true end
     function widget:Hide() self.shown = false end
     function widget:IsShown() return self.shown end

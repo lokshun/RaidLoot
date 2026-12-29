@@ -35,6 +35,8 @@ Chaque fichier reçoit `local ADDON, ns = ...`. Tout passe par `ns`, aucune glob
 | `Tooltip.lua` | top 3 (`Ranking.Top`) ajouté au tooltip d'objet (`GameTooltip`, `ItemRefTooltip`) si une session contient l'objet (la plus récente via `ns.sessionOrder`) ; hook `TooltipDataProcessor` (`data.id`), repli `OnTooltipSetItem` | oui (via stub) |
 | `Announce.lua` | top 3 en chat (`C_ChatInfo.SendChatMessage`, repli `SendChatMessage`) sur RAID / PARTY, affichage local en solo ; lignes partagées avec le tooltip (`Tooltip.TopLines`) | oui (via stub) |
 | `Award.lua` | attribution : clic sur une ligne → `StaticPopup` → `GiveMasterLoot(slot, candidat)` si l'API existe et que le corps est ouvert ; sinon enregistrement « manuel ». Annonce en chat, `item.awarded`, `ns.received` (objets reçus ce soir, colonne « Reçus », malus équité) | oui (API master loot simulée seulement dans `award_spec`) |
+| `History.lua` | `RaidLootDB.history[soirée]` = liste `{time, itemID, link, player, gain, choice, boss}` ; soirée = date de `time - 6 h` (un raid après minuit reste sur sa soirée) ; `ReceivedTonight` recharge `ns.received` au login ; export texte | oui |
+| `UI/HistoryWindow.lua` | une soirée à la fois (‹ ›), bouton « Exporter » → zone de texte à copier ; `/raidloot history` | via stub |
 | `Core.lua` | événements, handlers réseau, slash, détection master looter | via `tests/wow_stub.lua` |
 
 Protocole (préfixe `RaidLoot`) : `HELLO` → `HI^version^flbApi` ; `LOOT^sid^lien...` (ML → RAID) ; `SCORE^sid^itemID^gainMain^gainOff^spec^pctBis` (membre → ML, whisper) ; `CHOICE^sid^itemID^need|off|pass` (membre → ML, whisper). Pas de message `AWARD` : l'attribution est annoncée en chat.
@@ -42,6 +44,7 @@ Protocole (préfixe `RaidLoot`) : `HELLO` → `HI^version^flbApi` ; `LOOT^sid^li
 ## Conventions
 
 - Logique pure dans les modules testables ; API WoW seulement dans `Core.lua` (ou des fonctions appelées à l'exécution, jamais au chargement).
+- Aucune globale hors `RaidLootDB` et `SLASH_RAIDLOOT*` : le test « Globals » (`core_spec`) le vérifie contre `BASELINE_GLOBALS` (pris au démarrage de `tests/run.lua`).
 - Toute nouvelle logique arrive avec ses tests dans `tests/*_spec.lua`, ajoutés à la liste de `tests/run.lua`.
 - Nouveau fichier addon : l'ajouter au `.toc` et à `LOGIC_FILES` / `ALL_FILES` dans `tests/framework.lua`.
 - API WoW : avant d'appeler une fonction du jeu, vérifier qu'un addon installé l'utilise sur ce client (grep dans `AddOns`). Le stub `tests/wow_stub.lua` ne doit simuler que des fonctions vérifiées : un stub trop généreux a caché `GetItemIcon`, absent du client (utiliser `ns.UI.ItemIcon` → `C_Item.GetItemIconByID`).
@@ -69,4 +72,5 @@ Valeurs par défaut dans `Config.DEFAULTS`, à ajuster après leur retour : qual
 - 2026-12-29 : tooltip top 3 (`Tooltip.lua`). Seul le ML a les scores, donc seul lui voit le top 3. Sans pass, sans addon, ni gain nil. 94 tests verts. Jamais vu en jeu.
 - 2026-12-29 : annonce /raid (`Announce.lua`) : bouton « Annoncer » de la fenêtre + `/raidloot announce`, pour l'objet affiché. Une ligne d'en-tête avec le lien puis une ligne par joueur. 103 tests verts. Jamais vu en jeu.
 - 2026-12-29 : attribution (`Award.lua`), clic sur une ligne + confirmation. Objets en double : un slot par copie. 113 tests verts. Jamais vu en jeu ; API master loot non vérifiée.
-- Prochaines étapes : historique (SavedVariables, `ns.received` à alimenter depuis lui ?).
+- 2026-12-29 : historique (`History.lua`, `UI/HistoryWindow.lua`). Nom du boss = cible morte au moment du loot (`UnitNameFromGUID` n'est vu que dans un commentaire de QuestieTrace, pas utilisé). Test anti-globales ajouté. 123 tests verts. Jamais vu en jeu.
+- Prochaines étapes : toutes les fonctions du doc officiers sont posées. Restent : tests en jeu (2 joueurs, master loot), réglages selon le retour des officiers, page d'options éventuelle.
