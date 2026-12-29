@@ -46,6 +46,41 @@ function Ranking.Sort(entries, malus)
     return entries
 end
 
+local ENTRY_FIELDS = { "gainMain", "gainOff", "spec", "pctBis", "choice", "received", "scored" }
+
+local function copyEntry(entry, row)
+    for _, field in ipairs(ENTRY_FIELDS) do row[field] = entry[field] end
+    return row
+end
+
+function Ranking.BuildRows(session, itemID, members, roster, malus)
+    local byPlayer = {}
+    for _, entry in ipairs(session:Entries(itemID)) do byPlayer[entry.player] = entry end
+
+    local rows = {}
+    for _, member in ipairs(members) do
+        local row = { player = member.name, class = member.class }
+        local entry = byPlayer[member.name]
+        if entry then copyEntry(entry, row) end
+        if not row.scored then
+            local info = roster[member.name]
+            if not info then
+                row.noaddon, row.reason = true, "noaddon"
+            elseif not info.flb then
+                row.noaddon, row.reason = true, "noflb"
+            else
+                row.waiting = true
+            end
+        end
+        byPlayer[member.name] = nil
+        rows[#rows + 1] = row
+    end
+    for player, entry in pairs(byPlayer) do
+        rows[#rows + 1] = copyEntry(entry, { player = player })
+    end
+    return Ranking.Sort(rows, malus)
+end
+
 function Ranking.Top(entries, count, malus)
     local candidates = {}
     for _, entry in ipairs(entries) do

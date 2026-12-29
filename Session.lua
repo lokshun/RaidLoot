@@ -53,6 +53,7 @@ function Session:SetScore(itemID, player, data)
     entry.spec = data.spec
     entry.pctBis = data.pctBis
     entry.scored = true
+    if Session.onChange then Session.onChange(self) end
     return true
 end
 
@@ -61,6 +62,7 @@ function Session:SetChoice(itemID, player, choice)
     local entry = getEntry(self, itemID, player)
     if not entry then return false end
     entry.choice = choice
+    if Session.onChange then Session.onChange(self) end
     return true
 end
 

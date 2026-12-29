@@ -21,18 +21,10 @@ local function layout()
 end
 
 local function createFrame()
-    local frame = CreateFrame("Frame", nil, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    local frame = CreateFrame("Frame", nil, UIParent, ns.UI.BACKDROP_TEMPLATE)
     frame:SetSize(Popup.WIDTH, Popup.HEIGHT)
     frame:SetFrameStrata("DIALOG")
-    if frame.SetBackdrop then
-        frame:SetBackdrop({
-            bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            edgeSize = 16,
-            insets = { left = 4, right = 4, top = 4, bottom = 4 },
-        })
-        frame:SetBackdropColor(0, 0, 0, 0.9)
-    end
+    ns.UI.ApplyBackdrop(frame)
 
     frame.icon = frame:CreateTexture(nil, "ARTWORK")
     frame.icon:SetSize(36, 36)
@@ -40,12 +32,8 @@ local function createFrame()
 
     frame.iconButton = CreateFrame("Button", nil, frame)
     frame.iconButton:SetAllPoints(frame.icon)
-    frame.iconButton:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetHyperlink(frame.request.link)
-        GameTooltip:Show()
-    end)
-    frame.iconButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    frame.iconButton:SetScript("OnEnter", function(self) ns.UI.ShowItemTooltip(self, frame.request.link) end)
+    frame.iconButton:SetScript("OnLeave", ns.UI.HideTooltip)
 
     frame.name = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     frame.name:SetPoint("TOPLEFT", frame.icon, "TOPRIGHT", 8, 0)
@@ -71,7 +59,7 @@ function Popup.Show(request)
     local frame = table.remove(pool) or createFrame()
     frame.request = request
     request.frame = frame
-    frame.icon:SetTexture(GetItemIcon(request.itemID))
+    frame.icon:SetTexture(ns.UI.ItemIcon(request.itemID))
     frame.name:SetText(request.link)
     frame.gains:SetText(string.format(L.POPUP_GAINS,
         ns.FormatGain(request.result.gainMain), ns.FormatGain(request.result.gainOff)))

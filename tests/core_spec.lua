@@ -61,6 +61,41 @@ describe("Core protocol", function()
         expect.eq(#WowStub.sent, 1)
     end)
 
+    it("reads the numeric loot method of C_PartyInfo.GetLootMethod", function()
+        WowStub.units = { raid3 = "Chef" }
+        C_PartyInfo = { GetLootMethod = function() return 2, nil, 3 end }
+        local ns = boot({})
+        expect.truthy(ns.IsFromMasterLooter("Chef"))
+        expect.falsy(ns.IsFromMasterLooter("Intrus"))
+    end)
+
+    it("recognises the player as master looter from the values seen in game", function()
+        C_PartyInfo = { GetLootMethod = function() return 2, 0, 1 end }
+        for _, group in ipairs({ "raid", "party" }) do
+            WowStub.group = group
+            local ns = boot({})
+            expect.truthy(ns.IsMasterLooter(), group)
+            expect.falsy(ns.IsFromMasterLooter("Intrus"), group)
+        end
+    end)
+
+    it("uses the party unit outside a raid even when a raid index is given", function()
+        WowStub.group = "party"
+        WowStub.units = { party2 = "Chef" }
+        C_PartyInfo = { GetLootMethod = function() return 2, 2, 3 end }
+        local ns = boot({})
+        expect.truthy(ns.IsFromMasterLooter("Chef"))
+    end)
+
+    it("falls back to the group leader when the loot method is secret", function()
+        WowStub.leaders = { Chef = true }
+        C_PartyInfo = { GetLootMethod = function() return "SECRET", nil, 3 end }
+        issecretvalue = function(v) return v == "SECRET" end
+        local ns = boot({})
+        expect.truthy(ns.IsFromMasterLooter("Chef"))
+        expect.falsy(ns.IsFromMasterLooter("Intrus"))
+    end)
+
     it("stores SCORE replies in the master looter's session", function()
         local ns = boot({})
         local session = ns.Session.New("7-1", "Moi")

@@ -67,8 +67,9 @@ function Loot.OnLootOpened()
         links[#links + 1] = s.link
     end
     seenSources[key] = session.id
-    ns.sessions[session.id] = session
+    ns.SetCurrentSession(session)
 
+    ns.Comm.Send(channel, nil, "HELLO", ns.VERSION)
     for _, text in ipairs(ns.Comm.PackLoot(session.id, links)) do
         ns.Comm.SendRaw(channel, nil, text)
     end

@@ -27,12 +27,27 @@ function ns.FormatPct(pct)
     return string.format("%d%%", math.floor(pct * 100 + 0.5))
 end
 
+ns.LOOT_METHOD_MASTER = 2
+
+function ns.IsSecret(value)
+    if not issecretvalue then return false end
+    local ok, secret = pcall(issecretvalue, value)
+    return ok and secret == true
+end
+
+local function readLootMethod()
+    local fn = (C_PartyInfo and C_PartyInfo.GetLootMethod) or GetLootMethod
+    if not fn then return nil end
+    local ok, method, partyID, raidID = pcall(fn)
+    if not ok or ns.IsSecret(method) or ns.IsSecret(partyID) or ns.IsSecret(raidID) then return nil end
+    return method, partyID, raidID
+end
+
 local function masterLooterUnit()
-    if not GetLootMethod then return nil end
-    local method, partyID, raidID = GetLootMethod()
-    if method ~= "master" then return nil end
-    if raidID then return "raid" .. raidID end
+    local method, partyID, raidID = readLootMethod()
+    if method ~= "master" and method ~= ns.LOOT_METHOD_MASTER then return nil end
     if partyID == 0 then return "player" end
+    if raidID and IsInRaid() then return "raid" .. raidID end
     if partyID then return "party" .. partyID end
 end
 
@@ -44,6 +59,37 @@ end
 
 function ns.IsMasterLooter()
     return ns.IsFromMasterLooter(UnitName("player"))
+end
+
+function ns.GroupMembers()
+    local members = {}
+    local function addUnit(unit)
+        local name = UnitName(unit)
+        if name then
+            local _, class = UnitClass(unit)
+            members[#members + 1] = { name = name, class = class }
+        end
+    end
+    if IsInRaid() then
+        for i = 1, GetNumGroupMembers() do
+            local name, _, _, _, _, class = GetRaidRosterInfo(i)
+            if name then members[#members + 1] = { name = ns.ShortName(name), class = class } end
+        end
+    else
+        addUnit("player")
+        for i = 1, GetNumSubgroupMembers() do addUnit("party" .. i) end
+    end
+    return members
+end
+
+function ns.SetCurrentSession(session)
+    ns.sessions[session.id] = session
+    ns.currentSession = session
+    ns.RankingWindow.Show(session)
+end
+
+Session.onChange = function(session)
+    if session == ns.RankingWindow.session then ns.RankingWindow.Refresh() end
 end
 
 function ns.ScoreLoot(sid, links, replyTo)
@@ -63,13 +109,19 @@ function ns.ScoreLoot(sid, links, replyTo)
     end
 end
 
-Comm.On("HELLO", function(sender)
+local function flbVersion()
     local api = ForeverLevelingBiS_API
-    Comm.Send("WHISPER", sender, "HI", ns.VERSION, api and api.version)
+    return api and api.version
+end
+
+Comm.On("HELLO", function(sender)
+    if sender == UnitName("player") then return end
+    Comm.Send("WHISPER", sender, "HI", ns.VERSION, flbVersion())
 end)
 
 Comm.On("HI", function(sender, fields)
     ns.roster[sender] = { version = Comm.Decode(fields[1]), flb = Comm.DecodeNumber(fields[2]) }
+    ns.RankingWindow.Refresh()
 end)
 
 Comm.On("LOOT", function(sender, fields)
@@ -101,8 +153,8 @@ function ns.RunTest(link)
     end
     local me = UnitName("player")
     local session = Session.New(Session.NewId(time()), me)
-    ns.sessions[session.id] = session
     local itemID = session:AddItem(link)
+    ns.SetCurrentSession(session)
     Score.EvaluateWhenReady(link, function(result)
         if not result or (result.gainMain == nil and result.gainOff == nil) then
             ns.Print(L.NO_SCORE)
@@ -121,6 +173,12 @@ SlashCmdList.RAIDLOOT = function(input)
     local command, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
     if command == "test" then
         ns.RunTest(rest)
+    elseif command == "show" then
+        if ns.currentSession then
+            ns.RankingWindow.Toggle(ns.currentSession)
+        else
+            ns.Print(L.NO_SESSION)
+        end
     else
         ns.Print(L.HELP)
     end
@@ -136,6 +194,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
         if ... == ADDON then RaidLootDB = ns.Config.Init(RaidLootDB) end
     elseif event == "PLAYER_LOGIN" then
         C_ChatInfo.RegisterAddonMessagePrefix(ns.PREFIX)
+        ns.roster[UnitName("player")] = { version = ns.VERSION, flb = flbVersion() }
         if Score.IsAvailable() then
             ForeverLevelingBiS_API.OnChanged(Score.Invalidate)
         else

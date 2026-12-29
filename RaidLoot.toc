@@ -15,5 +15,7 @@ Session.lua
 Ranking.lua
 Loot.lua
 Interest.lua
+UI\Common.lua
 UI\Popup.lua
+UI\RankingWindow.lua
 Core.lua

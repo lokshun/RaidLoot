@@ -21,8 +21,26 @@ function WowStub.Reset()
     end
     UnitIsGroupLeader = function(name) return WowStub.leaders[name] end
     GetLootMethod = function() return unpack(WowStub.lootMethod, 1, 3) end
+    C_PartyInfo = nil
+    issecretvalue = nil
     Ambiguate = function(name) return (name:gsub("%-.*$", "")) end
     time = os.time
+
+    WowStub.raid = { { name = "Moi", class = "WARRIOR" } }
+    WowStub.classes = { player = "WARRIOR" }
+    GetNumGroupMembers = function() return #WowStub.raid end
+    GetRaidRosterInfo = function(i)
+        local m = WowStub.raid[i]
+        if not m then return nil end
+        return m.name, 0, 1, 60, m.class, m.class
+    end
+    GetNumSubgroupMembers = function() return 0 end
+    UnitClass = function(unit)
+        local class = WowStub.classes[unit]
+        return class, class
+    end
+    RAID_CLASS_COLORS = { WARRIOR = { r = 0.78, g = 0.61, b = 0.43 }, MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
+    UISpecialFrames = {}
 
     WowStub.group = "raid"
     WowStub.loot = {}
@@ -59,7 +77,9 @@ function WowStub.Reset()
     end
     UIParent = WowStub.Widget()
     GameTooltip = WowStub.Widget()
-    GetItemIcon = function() return 134400 end
+    C_Item = {
+        GetItemIconByID = function() return 134400 end,
+    }
 end
 
 function WowStub.Widget(fields)

@@ -30,6 +30,8 @@ Chaque fichier reçoit `local ADDON, ns = ...`. Tout passe par `ns`, aucune glob
 | `Loot.lua` | ML : `LOOT_OPENED` → filtre qualité + équipable → session → `LOOT` au groupe ; dédoublonnage par GUID du corps ; slots gardés dans `item.slots` pour l'attribution | `Filter`/`SourceKey` purs ; reste via stub |
 | `Interest.lua` | demande d'intérêt : popup si gain utilisable (ou upgrade selon `popupOnlyUpgrades`), timeout `popupTimeout`, réponse → `CHOICE` au ML ou stockage local si on est le ML | oui (popup via stub) |
 | `UI/Popup.lua` | cadres empilés en haut de l'écran, recyclés ; boutons Besoin / Off-spé / Passer ; icône avec tooltip | via stub (`WowStub.Widget`) |
+| `UI/Common.lua` | `ns.UI` : fond de fenêtre, tooltip d'objet | via stub |
+| `UI/RankingWindow.lua` | fenêtre ML (`RaidLootRankingFrame`, déplaçable, Échap ferme) : onglet-icône par objet (8 max), lignes = `Ranking.BuildRows` ; `FormatRow` pur ; rafraîchie via `Session.onChange` et `HI` | `FormatRow` oui ; reste via stub |
 | `Core.lua` | événements, handlers réseau, slash, détection master looter | via `tests/wow_stub.lua` |
 
 Protocole (préfixe `RaidLoot`) : `HELLO` → `HI^version^flbApi` ; `LOOT^sid^lien...` (ML → RAID) ; `SCORE^sid^itemID^gainMain^gainOff^spec^pctBis` (membre → ML, whisper) ; `CHOICE^sid^itemID^need|off|pass` (membre → ML, whisper) ; à venir : `AWARD`.
@@ -39,13 +41,15 @@ Protocole (préfixe `RaidLoot`) : `HELLO` → `HI^version^flbApi` ; `LOOT^sid^li
 - Logique pure dans les modules testables ; API WoW seulement dans `Core.lua` (ou des fonctions appelées à l'exécution, jamais au chargement).
 - Toute nouvelle logique arrive avec ses tests dans `tests/*_spec.lua`, ajoutés à la liste de `tests/run.lua`.
 - Nouveau fichier addon : l'ajouter au `.toc` et à `LOGIC_FILES` / `ALL_FILES` dans `tests/framework.lua`.
+- API WoW : avant d'appeler une fonction du jeu, vérifier qu'un addon installé l'utilise sur ce client (grep dans `AddOns`). Le stub `tests/wow_stub.lua` ne doit simuler que des fonctions vérifiées : un stub trop généreux a caché `GetItemIcon`, absent du client (utiliser `ns.UI.ItemIcon` → `C_Item.GetItemIconByID`).
+- Valeurs secrètes : ce client a `issecretvalue`. Toute valeur lue d'une API sensible (loot method…) passe par `ns.IsSecret` avant comparaison.
 - Git : toujours commiter sur `master`, jamais de branche. Commit seulement sur demande.
 - Indentation 4 espaces. Pas de commentaires superflus.
 - Slash : `/raidloot`, `/rloot` (pas `/rl`, souvent pris par les macros de reload).
 
 ## À vérifier en jeu
 
-- `GetLootMethod`, `GetMasterLootCandidate`, `GiveMasterLoot` existent-ils sur ce client ? Repli actuel : chef de groupe (`UnitIsGroupLeader`).
+- Mode de butin : `C_PartyInfo.GetLootMethod` **confirmé en jeu** : renvoie `2, 0, 1` quand le joueur est ML (méthode, index groupe, index raid ; index groupe 0 = le joueur, l'index raid est donné même hors raid, donc il n'est lu qu'avec `IsInRaid()`). Repli `GetLootMethod` (texte `"master"`). Valeur secrète ou API absente → chef de groupe (`UnitIsGroupLeader`). `GetMasterLootCandidate` / `GiveMasterLoot` : non vérifiés.
 - Unité de `GetGain` : supposée fraction (0.05 = 5 %, cohérent avec `UPGRADE_GAIN`). Confirmer avec `/raidloot test`.
 
 ## Décisions en attente des officiers
@@ -57,4 +61,5 @@ Valeurs par défaut dans `Config.DEFAULTS`, à ajuster après leur retour : qual
 - 2026-12-29 : base posée (Config, Comm, Score, Session, Ranking, Core, `/raidloot test`), 48 tests verts, commit initial. Jonction `...\AddOns\RaidLoot` → `C:\Codage\RaidLoot` pour tester en jeu (`/reload` suffit, sauf ajout au `.toc`).
 - 2026-12-29 : détection du loot (`Loot.lua`) : seul le ML agit, en groupe ou raid ; il se score lui-même en local (pas de whisper à soi), les autres ignorent leur propre `LOOT`. 60 tests verts. Signatures `GetLootSlotInfo` (qualité = 5e retour) et `GetLootSourceInfo` confirmées via QuestieTrace.
 - 2026-12-29 : popup d'intérêt + `CHOICE` (`Interest.lua`, `UI/Popup.lua`). Pas de réponse au timeout = aucun message (le ML voit « sans réponse »). `/raidloot test` ouvre aussi la popup (test visuel solo). 73 tests verts. Rendu visuel jamais vu en jeu.
-- Prochaines étapes : fenêtre de classement ; tooltip top 3 ; annonce /raid ; attribution ; historique.
+- 2026-12-29 : fenêtre de classement. Le ML envoie `HELLO` avant `LOOT` ; `HI` remplit `ns.roster` (le ML s'y inscrit au login). Statuts : sans addon / sans FLB / en attente / sans réponse. `Ranking.BuildRows` liste tous les membres du groupe (+ ceux partis après avoir répondu). `/raidloot show` bascule la fenêtre ; `/raidloot test` l'ouvre aussi. Corrigé après test en jeu : `GetItemIcon` absent (→ `C_Item.GetItemIconByID`), lecture de `C_PartyInfo.GetLootMethod`. 87 tests verts.
+- Prochaines étapes : tooltip top 3 ; annonce /raid ; attribution ; historique.

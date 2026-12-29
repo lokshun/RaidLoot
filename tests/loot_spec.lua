@@ -64,7 +64,8 @@ describe("Loot.OnLootOpened", function()
         expect.truthy(session, "session created")
         expect.same(session.order, { 101, 104 })
         expect.same(session.items[104].slots, { 4 })
-        local msg = WowStub.sent[1]
+        expect.eq(WowStub.sent[1].text, "HELLO^" .. ns.VERSION)
+        local msg = WowStub.sent[2]
         expect.eq(msg.channel, "RAID")
         expect.eq(msg.text, "LOOT^" .. sid .. "^" .. link(101) .. "^" .. link(104))
     end)
@@ -76,7 +77,7 @@ describe("Loot.OnLootOpened", function()
         local entry = session:Entries(101)[1]
         expect.eq(entry.player, "Moi")
         expect.near(entry.gainMain, 0.07)
-        expect.eq(#WowStub.sent, 1, "no whisper to self")
+        expect.eq(#WowStub.sent, 2, "HELLO and LOOT only, no whisper to self")
     end)
 
     it("does not resend when the same corpse is opened again", function()
@@ -84,7 +85,7 @@ describe("Loot.OnLootOpened", function()
         local ns = boot()
         expect.truthy(ns.Loot.OnLootOpened())
         expect.isNil(ns.Loot.OnLootOpened())
-        expect.eq(#WowStub.sent, 1)
+        expect.eq(#WowStub.sent, 2)
     end)
 
     it("uses the party channel in a party", function()
