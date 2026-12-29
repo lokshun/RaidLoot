@@ -57,6 +57,7 @@ function ns.ScoreLoot(sid, links, replyTo)
                 elseif ns.sessions[sid] then
                     ns.sessions[sid]:SetScore(itemID, me, result or {})
                 end
+                ns.Interest.Consider(sid, itemID, link, result, replyTo)
             end)
         end
     end
@@ -86,6 +87,13 @@ Comm.On("SCORE", function(sender, fields)
     end
 end)
 
+Comm.On("CHOICE", function(sender, fields)
+    local session = ns.sessions[fields[1]]
+    if session and session.ml == UnitName("player") then
+        session:SetChoice(Comm.DecodeNumber(fields[2]), sender, fields[3])
+    end
+end)
+
 function ns.RunTest(link)
     if not link or not Session.ItemID(link) then
         ns.Print(L.TEST_USAGE)
@@ -103,6 +111,7 @@ function ns.RunTest(link)
         session:SetScore(itemID, me, result)
         ns.Print(string.format(L.TEST_RESULT, link, ns.FormatGain(result.gainMain),
             ns.FormatGain(result.gainOff), ns.FormatPct(result.pctBis)))
+        ns.Interest.Consider(session.id, itemID, link, result, nil)
     end)
 end
 

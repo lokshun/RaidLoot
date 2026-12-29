@@ -82,7 +82,7 @@ function expect.raises(fn, pattern)
 end
 
 LOGIC_FILES = {
-    "Locales/enUS.lua", "Locales/frFR.lua", "Config.lua", "Comm.lua", "Score.lua", "Session.lua", "Ranking.lua", "Loot.lua",
+    "Locales/enUS.lua", "Locales/frFR.lua", "Config.lua", "Comm.lua", "Score.lua", "Session.lua", "Ranking.lua", "Loot.lua", "Interest.lua", "UI/Popup.lua",
 }
 ALL_FILES = { unpack(LOGIC_FILES) }
 ALL_FILES[#ALL_FILES + 1] = "Core.lua"

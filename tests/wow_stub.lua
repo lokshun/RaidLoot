@@ -52,13 +52,37 @@ function WowStub.Reset()
     DEFAULT_CHAT_FRAME = {
         AddMessage = function(_, msg) WowStub.printed[#WowStub.printed + 1] = msg end,
     }
-    CreateFrame = function()
-        local frame = { events = {} }
-        function frame:RegisterEvent(event) self.events[event] = true end
-        function frame:SetScript(_, fn) self.onEvent = fn end
+    CreateFrame = function(frameType, _, _, template)
+        local frame = WowStub.Widget({ frameType = frameType, template = template })
         WowStub.frames[#WowStub.frames + 1] = frame
         return frame
     end
+    UIParent = WowStub.Widget()
+    GameTooltip = WowStub.Widget()
+    GetItemIcon = function() return 134400 end
+end
+
+function WowStub.Widget(fields)
+    local widget = fields or {}
+    widget.events, widget.scripts, widget.shown = {}, {}, true
+    function widget:RegisterEvent(event) self.events[event] = true end
+    function widget:SetScript(name, fn) self.scripts[name] = fn end
+    function widget:GetScript(name) return self.scripts[name] end
+    function widget:SetText(text) self.text = text end
+    function widget:GetText() return self.text end
+    function widget:Show() self.shown = true end
+    function widget:Hide() self.shown = false end
+    function widget:IsShown() return self.shown end
+    function widget:CreateTexture() return WowStub.Widget() end
+    function widget:CreateFontString() return WowStub.Widget() end
+    return setmetatable(widget, {
+        __index = function(t, key)
+            if type(key) ~= "string" or not key:match("^%u") then return nil end
+            local noop = function() end
+            rawset(t, key, noop)
+            return noop
+        end,
+    })
 end
 
 function WowStub.RunTimers()
@@ -70,7 +94,7 @@ end
 
 function WowStub.Fire(event, ...)
     for _, frame in ipairs(WowStub.frames) do
-        if frame.events[event] and frame.onEvent then frame.onEvent(frame, event, ...) end
+        if frame.events[event] and frame.scripts.OnEvent then frame.scripts.OnEvent(frame, event, ...) end
     end
 end
 

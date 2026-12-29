@@ -14,4 +14,6 @@ Score.lua
 Session.lua
 Ranking.lua
 Loot.lua
+Interest.lua
+UI\Popup.lua
 Core.lua
