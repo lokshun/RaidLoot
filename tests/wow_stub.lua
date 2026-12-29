@@ -41,6 +41,14 @@ function WowStub.Reset()
     end
     RAID_CLASS_COLORS = { WARRIOR = { r = 0.78, g = 0.61, b = 0.43 }, MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
     UISpecialFrames = {}
+    ACCEPT, CANCEL = "Accept", "Cancel"
+    StaticPopupDialogs = {}
+    WowStub.popups = {}
+    StaticPopup_Show = function(which, arg1, arg2, data)
+        WowStub.popups[#WowStub.popups + 1] = { which = which, arg1 = arg1, arg2 = arg2, data = data }
+    end
+    GiveMasterLoot = nil
+    GetMasterLootCandidate = nil
 
     WowStub.group = "raid"
     WowStub.loot = {}
@@ -48,7 +56,7 @@ function WowStub.Reset()
     IsInRaid = function() return WowStub.group == "raid" end
     IsInGroup = function() return WowStub.group ~= nil end
     GetNumLootItems = function() return #WowStub.loot end
-    GetLootSlotLink = function(slot) return WowStub.loot[slot].link end
+    GetLootSlotLink = function(slot) return WowStub.loot[slot] and WowStub.loot[slot].link end
     GetLootSlotInfo = function(slot)
         local s = WowStub.loot[slot]
         return "icon", "name", 1, nil, s.quality, false, false, nil, true
@@ -117,6 +125,20 @@ function WowStub.Widget(fields)
             return noop
         end,
     })
+end
+
+function WowStub.AcceptPopup()
+    local popup = table.remove(WowStub.popups)
+    StaticPopupDialogs[popup.which].OnAccept(nil, popup.data)
+    return popup
+end
+
+function WowStub.MasterLootAPI(candidates)
+    WowStub.given = {}
+    GetMasterLootCandidate = function(_, i) return candidates[i] end
+    GiveMasterLoot = function(slot, index)
+        WowStub.given[#WowStub.given + 1] = { slot = slot, index = index }
+    end
 end
 
 function WowStub.HoverItem(tooltip, itemID)

@@ -53,7 +53,7 @@ local function copyEntry(entry, row)
     return row
 end
 
-function Ranking.BuildRows(session, itemID, members, roster, malus)
+function Ranking.BuildRows(session, itemID, members, roster, malus, received)
     local byPlayer = {}
     for _, entry in ipairs(session:Entries(itemID)) do byPlayer[entry.player] = entry end
 
@@ -77,6 +77,9 @@ function Ranking.BuildRows(session, itemID, members, roster, malus)
     end
     for player, entry in pairs(byPlayer) do
         rows[#rows + 1] = copyEntry(entry, { player = player })
+    end
+    if received then
+        for _, row in ipairs(rows) do row.received = received[row.player] or 0 end
     end
     return Ranking.Sort(rows, malus)
 end

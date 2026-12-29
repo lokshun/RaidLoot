@@ -8,6 +8,7 @@ ns.PREFIX = "RaidLoot"
 ns.sessions = {}
 ns.sessionOrder = {}
 ns.roster = {}
+ns.received = {}
 
 function ns.Print(msg)
     DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffRaidLoot|r " .. msg)

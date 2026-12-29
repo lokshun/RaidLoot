@@ -10,12 +10,14 @@ Window.HEIGHT = 380
 Window.ROW_HEIGHT = 18
 Window.MAX_TABS = 8
 Window.COLUMNS = {
-    { key = "player", width = 130 },
-    { key = "spec", width = 90 },
-    { key = "gain", width = 70 },
+    { key = "player", width = 120 },
+    { key = "spec", width = 80 },
+    { key = "gain", width = 60 },
     { key = "choice", width = 80 },
     { key = "pctBis", width = 40 },
+    { key = "received", width = 30 },
 }
+Window.AWARD_DIALOG = "RAIDLOOT_AWARD"
 
 local frame, content
 local tabs, rowFrames = {}, {}
@@ -41,6 +43,7 @@ function Window.FormatRow(row)
         gain = row.scored and ns.FormatGain(ns.Ranking.RelevantGain(row)) or "",
         choice = choice,
         pctBis = row.pctBis and ns.FormatPct(row.pctBis) or "",
+        received = (row.received and row.received > 0) and tostring(row.received) or "",
     }
 end
 
@@ -61,9 +64,11 @@ local function createTab(i)
 end
 
 local function createRow(i)
-    local row = CreateFrame("Frame", nil, content)
+    local row = CreateFrame("Button", nil, content)
     row:SetSize(Window.WIDTH - 50, Window.ROW_HEIGHT)
     row:SetPoint("TOPLEFT", 0, -(i - 1) * Window.ROW_HEIGHT)
+    row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    row:SetScript("OnClick", function(self) Window.ConfirmAward(self.player) end)
     row.cells = {}
     local x = 4
     for _, column in ipairs(Window.COLUMNS) do
@@ -89,6 +94,16 @@ local function create()
     frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
     ns.UI.ApplyBackdrop(frame)
     if UISpecialFrames then table.insert(UISpecialFrames, "RaidLootRankingFrame") end
+
+    StaticPopupDialogs[Window.AWARD_DIALOG] = {
+        text = L.AWARD_CONFIRM,
+        button1 = ACCEPT,
+        button2 = CANCEL,
+        OnAccept = function(_, data) ns.Award.GiveAndReport(data.session, data.itemID, data.player) end,
+        timeout = 0,
+        whileDead = 1,
+        hideOnEscape = 1,
+    }
 
     local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     title:SetPoint("TOPLEFT", 12, -12)
@@ -123,6 +138,7 @@ local function create()
 end
 
 local function fillRow(rowFrame, row)
+    rowFrame.player = row.player
     local texts = Window.FormatRow(row)
     for key, cell in pairs(rowFrame.cells) do
         cell:SetText(texts[key])
@@ -157,11 +173,10 @@ function Window.Refresh()
     end
     for i = shownTabs + 1, #tabs do tabs[i]:Hide() end
 
-    local item = session.items[Window.itemID]
-    frame.itemName:SetText(item and item.itemString or "")
+    frame.itemName:SetText(Window.ItemTitle(session.items[Window.itemID]))
 
     Window.rows = ns.Ranking.BuildRows(session, Window.itemID, ns.GroupMembers(), ns.roster,
-        ns.Config.Get("equityMalus"))
+        ns.Config.Get("equityMalus"), ns.received)
     for i, row in ipairs(Window.rows) do
         rowFrames[i] = rowFrames[i] or createRow(i)
         fillRow(rowFrames[i], row)
@@ -169,6 +184,22 @@ function Window.Refresh()
     end
     for i = #Window.rows + 1, #rowFrames do rowFrames[i]:Hide() end
     content:SetHeight(math.max(1, #Window.rows * Window.ROW_HEIGHT))
+end
+
+function Window.ItemTitle(item)
+    if not item then return "" end
+    if item.awarded and #item.awarded > 0 then
+        return string.format(L.AWARDED_TO, item.itemString, table.concat(item.awarded, ", "))
+    end
+    return item.itemString
+end
+
+function Window.ConfirmAward(player)
+    local session, itemID = Window.session, Window.itemID
+    local item = session and session.items[itemID]
+    if not (item and player) then return end
+    StaticPopup_Show(Window.AWARD_DIALOG, item.itemString, player,
+        { session = session, itemID = itemID, player = player })
 end
 
 function Window.Announce()

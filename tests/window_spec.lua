@@ -60,7 +60,7 @@ describe("RankingWindow.FormatRow", function()
 
     it("shows gain, choice and % of BiS for a scored row", function()
         local t = F({ player = "Bob", spec = "fire", scored = true, gainMain = 0.1, choice = "need", pctBis = 0.82 })
-        expect.same(t, { player = "Bob", spec = "fire", gain = "+10.0%", choice = "Need", pctBis = "82%" })
+        expect.same(t, { player = "Bob", spec = "fire", gain = "+10.0%", choice = "Need", pctBis = "82%", received = "" })
     end)
 
     it("shows the off spec gain for an off spec choice", function()

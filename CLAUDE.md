@@ -34,9 +34,10 @@ Chaque fichier reçoit `local ADDON, ns = ...`. Tout passe par `ns`, aucune glob
 | `UI/RankingWindow.lua` | fenêtre ML (`RaidLootRankingFrame`, déplaçable, Échap ferme) : onglet-icône par objet (8 max), lignes = `Ranking.BuildRows` ; `FormatRow` pur ; rafraîchie via `Session.onChange` et `HI` | `FormatRow` oui ; reste via stub |
 | `Tooltip.lua` | top 3 (`Ranking.Top`) ajouté au tooltip d'objet (`GameTooltip`, `ItemRefTooltip`) si une session contient l'objet (la plus récente via `ns.sessionOrder`) ; hook `TooltipDataProcessor` (`data.id`), repli `OnTooltipSetItem` | oui (via stub) |
 | `Announce.lua` | top 3 en chat (`C_ChatInfo.SendChatMessage`, repli `SendChatMessage`) sur RAID / PARTY, affichage local en solo ; lignes partagées avec le tooltip (`Tooltip.TopLines`) | oui (via stub) |
+| `Award.lua` | attribution : clic sur une ligne → `StaticPopup` → `GiveMasterLoot(slot, candidat)` si l'API existe et que le corps est ouvert ; sinon enregistrement « manuel ». Annonce en chat, `item.awarded`, `ns.received` (objets reçus ce soir, colonne « Reçus », malus équité) | oui (API master loot simulée seulement dans `award_spec`) |
 | `Core.lua` | événements, handlers réseau, slash, détection master looter | via `tests/wow_stub.lua` |
 
-Protocole (préfixe `RaidLoot`) : `HELLO` → `HI^version^flbApi` ; `LOOT^sid^lien...` (ML → RAID) ; `SCORE^sid^itemID^gainMain^gainOff^spec^pctBis` (membre → ML, whisper) ; `CHOICE^sid^itemID^need|off|pass` (membre → ML, whisper) ; à venir : `AWARD`.
+Protocole (préfixe `RaidLoot`) : `HELLO` → `HI^version^flbApi` ; `LOOT^sid^lien...` (ML → RAID) ; `SCORE^sid^itemID^gainMain^gainOff^spec^pctBis` (membre → ML, whisper) ; `CHOICE^sid^itemID^need|off|pass` (membre → ML, whisper). Pas de message `AWARD` : l'attribution est annoncée en chat.
 
 ## Conventions
 
@@ -52,7 +53,7 @@ Protocole (préfixe `RaidLoot`) : `HELLO` → `HI^version^flbApi` ; `LOOT^sid^li
 
 ## À vérifier en jeu
 
-- Mode de butin : `C_PartyInfo.GetLootMethod` **confirmé en jeu** : renvoie `2, 0, 1` quand le joueur est ML (méthode, index groupe, index raid ; index groupe 0 = le joueur, l'index raid est donné même hors raid, donc il n'est lu qu'avec `IsInRaid()`). Repli `GetLootMethod` (texte `"master"`). Valeur secrète ou API absente → chef de groupe (`UnitIsGroupLeader`). `GetMasterLootCandidate` / `GiveMasterLoot` : non vérifiés.
+- Mode de butin : `C_PartyInfo.GetLootMethod` **confirmé en jeu** : renvoie `2, 0, 1` quand le joueur est ML (méthode, index groupe, index raid ; index groupe 0 = le joueur, l'index raid est donné même hors raid, donc il n'est lu qu'avec `IsInRaid()`). Repli `GetLootMethod` (texte `"master"`). Valeur secrète ou API absente → chef de groupe (`UnitIsGroupLeader`). `GetMasterLootCandidate` / `GiveMasterLoot` : aucun addon installé ne les utilise, non vérifiés. Absents → `Award` passe en mode manuel. À tester : `/dump GiveMasterLoot, GetMasterLootCandidate`.
 - Unité de `GetGain` : supposée fraction (0.05 = 5 %, cohérent avec `UPGRADE_GAIN`). Confirmer avec `/raidloot test`.
 
 ## Décisions en attente des officiers
@@ -67,4 +68,5 @@ Valeurs par défaut dans `Config.DEFAULTS`, à ajuster après leur retour : qual
 - 2026-12-29 : fenêtre de classement. Le ML envoie `HELLO` avant `LOOT` ; `HI` remplit `ns.roster` (le ML s'y inscrit au login). Statuts : sans addon / sans FLB / en attente / sans réponse. `Ranking.BuildRows` liste tous les membres du groupe (+ ceux partis après avoir répondu). `/raidloot show` bascule la fenêtre ; `/raidloot test` l'ouvre aussi. Corrigé après test en jeu : `GetItemIcon` absent (→ `C_Item.GetItemIconByID`), lecture de `C_PartyInfo.GetLootMethod`. 87 tests verts.
 - 2026-12-29 : tooltip top 3 (`Tooltip.lua`). Seul le ML a les scores, donc seul lui voit le top 3. Sans pass, sans addon, ni gain nil. 94 tests verts. Jamais vu en jeu.
 - 2026-12-29 : annonce /raid (`Announce.lua`) : bouton « Annoncer » de la fenêtre + `/raidloot announce`, pour l'objet affiché. Une ligne d'en-tête avec le lien puis une ligne par joueur. 103 tests verts. Jamais vu en jeu.
-- Prochaines étapes : attribution ; historique.
+- 2026-12-29 : attribution (`Award.lua`), clic sur une ligne + confirmation. Objets en double : un slot par copie. 113 tests verts. Jamais vu en jeu ; API master loot non vérifiée.
+- Prochaines étapes : historique (SavedVariables, `ns.received` à alimenter depuis lui ?).

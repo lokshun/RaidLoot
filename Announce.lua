@@ -18,12 +18,16 @@ local function sendChat(text, channel)
     send(text, channel)
 end
 
-function Announce.Item(session, itemID)
-    local lines = Announce.Lines(session, itemID)
-    if not lines then return false end
+function Announce.Send(lines)
     local channel = ns.Loot.GroupChannel()
     for _, text in ipairs(lines) do
         if channel then sendChat(text, channel) else ns.Print(text) end
     end
+end
+
+function Announce.Item(session, itemID)
+    local lines = Announce.Lines(session, itemID)
+    if not lines then return false end
+    Announce.Send(lines)
     return true
 end

@@ -16,7 +16,9 @@ function Tooltip.FindSession(itemID)
 end
 
 function Tooltip.TopLines(session, itemID)
-    local top = ns.Ranking.Top(session:Entries(itemID), Tooltip.TOP, ns.Config.Get("equityMalus"))
+    local malus = ns.Config.Get("equityMalus")
+    local rows = ns.Ranking.BuildRows(session, itemID, {}, {}, malus, ns.received)
+    local top = ns.Ranking.Top(rows, Tooltip.TOP, malus)
     local lines = {}
     for i, entry in ipairs(top) do
         lines[i] = string.format("%d. %s %s (%s)", i, entry.player,
