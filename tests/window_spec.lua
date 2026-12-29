@@ -234,3 +234,28 @@ describe("Present", function()
         expect.eq(P.TimeLeft(nil, 60, 1020), 0)
     end)
 end)
+
+describe("Item colours", function()
+    local ns = loadAddon(ALL_FILES)
+    local UI = ns.UI
+
+    it("reads the quality of this client's named link colours", function()
+        local c = UI.LinkColor("|cnIQ4:|Hitem:101::::::::60:::::|h[Item 101]|h|r")
+        expect.near(c[1], 0xa3 / 255)
+        expect.near(c[2], 0x35 / 255)
+        expect.near(c[3], 0xee / 255)
+    end)
+
+    it("prefers the game's quality colours when they exist", function()
+        ITEM_QUALITY_COLORS = { [3] = { r = 0.1, g = 0.2, b = 0.3 } }
+        local c = UI.LinkColor("|cnIQ3:|Hitem:5|h[X]|h|r")
+        ITEM_QUALITY_COLORS = nil
+        expect.same(c, { 0.1, 0.2, 0.3, 1 })
+    end)
+
+    it("still reads the older hex colours", function()
+        local c = UI.LinkColor("|cff1eff00|Hitem:5|h[X]|h|r")
+        expect.near(c[2], 1)
+        expect.same(UI.LinkColor("[X]"), { 0.8, 0.8, 0.8, 1 })
+    end)
+end)

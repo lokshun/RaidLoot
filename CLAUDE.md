@@ -61,6 +61,7 @@ Protocole (préfixe `RaidLoot`) : `HELLO` → `HI^version^flbApi` ; `LOOT^sid^li
 - Indentation 4 espaces. Pas de commentaires superflus.
 - Slash : `/raidloot`, `/rloot` (pas `/rl`, souvent pris par les macros de reload). Sans argument : ouvre la fenêtre ; `help` liste les commandes.
 - Globales autorisées en plus : `RaidLoot_OnAddonCompartmentClick` (`## AddonCompartmentFunc`), `BINDING_HEADER_RAIDLOOT`, `BINDING_NAME_RAIDLOOT_TOGGLE`.
+- Liens d'objet : la couleur est nommée (`|cnIQ4:`), pas en hexa (`|cffa335ee`). Couleur d'un lien : `UI.LinkColor` (gère les deux).
 - Pas de `:upper()` sur un texte traduit ou un nom de boss : `string.upper` casse les accents (« ACCèS »).
 
 ## À vérifier en jeu

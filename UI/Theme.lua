@@ -164,10 +164,29 @@ function UI.SetBar(bar, fraction, color)
     bar.fill:Show()
 end
 
+UI.QUALITY_HEX = {
+    [0] = "9d9d9d", [1] = "ffffff", [2] = "1eff00", [3] = "0070dd",
+    [4] = "a335ee", [5] = "ff8000", [6] = "e6cc80", [7] = "00ccff",
+}
+
+local function hexColor(hex)
+    return { tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255, 1 }
+end
+
+function UI.QualityColor(quality)
+    local c = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+    if c then return { c.r, c.g, c.b, 1 } end
+    local hex = UI.QUALITY_HEX[quality]
+    return hex and hexColor(hex) or { 0.8, 0.8, 0.8, 1 }
+end
+
 function UI.LinkColor(link)
-    local r, g, b = (link or ""):match("|c%x%x(%x%x)(%x%x)(%x%x)")
-    if not r then return { 0.8, 0.8, 0.8, 1 } end
-    return { tonumber(r, 16) / 255, tonumber(g, 16) / 255, tonumber(b, 16) / 255, 1 }
+    link = link or ""
+    local quality = tonumber(link:match("|cnIQ(%d+):"))
+    if quality then return UI.QualityColor(quality) end
+    local hex = link:match("|c%x%x(%x%x%x%x%x%x)")
+    if hex then return hexColor(hex) end
+    return { 0.8, 0.8, 0.8, 1 }
 end
 
 function UI.ClassColor(class)
