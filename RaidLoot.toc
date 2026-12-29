@@ -13,4 +13,5 @@ Comm.lua
 Score.lua
 Session.lua
 Ranking.lua
+Loot.lua
 Core.lua

@@ -42,6 +42,26 @@ function ns.IsFromMasterLooter(sender)
     return UnitIsGroupLeader(sender) and true or false
 end
 
+function ns.IsMasterLooter()
+    return ns.IsFromMasterLooter(UnitName("player"))
+end
+
+function ns.ScoreLoot(sid, links, replyTo)
+    local me = UnitName("player")
+    for _, link in ipairs(links) do
+        local itemID = Session.ItemID(link)
+        if itemID then
+            Score.EvaluateWhenReady(link, function(result)
+                if replyTo then
+                    Comm.SendRaw("WHISPER", replyTo, Comm.EncodeScore(sid, itemID, result or {}))
+                elseif ns.sessions[sid] then
+                    ns.sessions[sid]:SetScore(itemID, me, result or {})
+                end
+            end)
+        end
+    end
+end
+
 Comm.On("HELLO", function(sender)
     local api = ForeverLevelingBiS_API
     Comm.Send("WHISPER", sender, "HI", ns.VERSION, api and api.version)
@@ -52,17 +72,10 @@ Comm.On("HI", function(sender, fields)
 end)
 
 Comm.On("LOOT", function(sender, fields)
-    if not ns.IsFromMasterLooter(sender) then return end
-    local sid = fields[1]
-    for i = 2, #fields do
-        local link = fields[i]
-        local itemID = Session.ItemID(link)
-        if itemID then
-            Score.EvaluateWhenReady(link, function(result)
-                Comm.SendRaw("WHISPER", sender, Comm.EncodeScore(sid, itemID, result or {}))
-            end)
-        end
-    end
+    if sender == UnitName("player") or not ns.IsFromMasterLooter(sender) then return end
+    local links = {}
+    for i = 2, #fields do links[#links + 1] = fields[i] end
+    ns.ScoreLoot(fields[1], links, sender)
 end)
 
 Comm.On("SCORE", function(sender, fields)
@@ -108,6 +121,7 @@ local frame = CreateFrame("Frame")
 frame:RegisterEvent("ADDON_LOADED")
 frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("CHAT_MSG_ADDON")
+frame:RegisterEvent("LOOT_OPENED")
 frame:SetScript("OnEvent", function(_, event, ...)
     if event == "ADDON_LOADED" then
         if ... == ADDON then RaidLootDB = ns.Config.Init(RaidLootDB) end
@@ -121,5 +135,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
     elseif event == "CHAT_MSG_ADDON" then
         local prefix, text, channel, sender = ...
         if prefix == ns.PREFIX then Comm.Dispatch(text, channel, ns.ShortName(sender)) end
+    elseif event == "LOOT_OPENED" then
+        ns.Loot.OnLootOpened()
     end
 end)

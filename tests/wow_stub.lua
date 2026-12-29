@@ -24,6 +24,22 @@ function WowStub.Reset()
     Ambiguate = function(name) return (name:gsub("%-.*$", "")) end
     time = os.time
 
+    WowStub.group = "raid"
+    WowStub.loot = {}
+    WowStub.equippable = {}
+    IsInRaid = function() return WowStub.group == "raid" end
+    IsInGroup = function() return WowStub.group ~= nil end
+    GetNumLootItems = function() return #WowStub.loot end
+    GetLootSlotLink = function(slot) return WowStub.loot[slot].link end
+    GetLootSlotInfo = function(slot)
+        local s = WowStub.loot[slot]
+        return "icon", "name", 1, nil, s.quality, false, false, nil, true
+    end
+    GetLootSourceInfo = function(slot) return WowStub.loot[slot].source, 1 end
+    IsEquippableItem = function(link)
+        return WowStub.equippable[tonumber(link:match("item:(%d+)"))] == true
+    end
+
     C_Timer = {
         After = function(_, fn) WowStub.timers[#WowStub.timers + 1] = fn end,
     }

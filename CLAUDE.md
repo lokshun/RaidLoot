@@ -27,6 +27,7 @@ Chaque fichier reçoit `local ADDON, ns = ...`. Tout passe par `ns`, aucune glob
 | `Score.lua` | seul accès à FLB ; `Score.api` injectable pour les tests | oui |
 | `Session.lua` | objets d'un loot, scores et choix par joueur | oui |
 | `Ranking.lua` | tri : groupe (need > off > none > pass > noaddon), gain utile, malus équité, % BiS croissant, nom | oui |
+| `Loot.lua` | ML : `LOOT_OPENED` → filtre qualité + équipable → session → `LOOT` au groupe ; dédoublonnage par GUID du corps ; slots gardés dans `item.slots` pour l'attribution | `Filter`/`SourceKey` purs ; reste via stub |
 | `Core.lua` | événements, handlers réseau, slash, détection master looter | via `tests/wow_stub.lua` |
 
 Protocole (préfixe `RaidLoot`) : `HELLO` → `HI^version^flbApi` ; `LOOT^sid^lien...` (ML → RAID) ; `SCORE^sid^itemID^gainMain^gainOff^spec^pctBis` (membre → ML, whisper) ; à venir : `CHOICE^sid^itemID^need|off|pass`, `AWARD`.
@@ -51,4 +52,5 @@ Valeurs par défaut dans `Config.DEFAULTS`, à ajuster après leur retour : qual
 ## État (mettre à jour en fin de session)
 
 - 2026-12-29 : base posée (Config, Comm, Score, Session, Ranking, Core, `/raidloot test`), 48 tests verts, commit initial. Jonction `...\AddOns\RaidLoot` → `C:\Codage\RaidLoot` pour tester en jeu (`/reload` suffit, sauf ajout au `.toc`).
-- Prochaines étapes : détection du loot (`LOOT_OPENED`) et envoi `LOOT` ; popup d'intérêt + `CHOICE` ; fenêtre de classement ; tooltip top 3 ; annonce /raid ; attribution ; historique.
+- 2026-12-29 : détection du loot (`Loot.lua`) : seul le ML agit, en groupe ou raid ; il se score lui-même en local (pas de whisper à soi), les autres ignorent leur propre `LOOT`. 60 tests verts. Signatures `GetLootSlotInfo` (qualité = 5e retour) et `GetLootSourceInfo` confirmées via QuestieTrace.
+- Prochaines étapes : popup d'intérêt + `CHOICE` ; fenêtre de classement ; tooltip top 3 ; annonce /raid ; attribution ; historique.
