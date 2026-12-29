@@ -77,6 +77,14 @@ function WowStub.Reset()
     end
     UIParent = WowStub.Widget()
     GameTooltip = WowStub.Widget()
+    ItemRefTooltip = WowStub.Widget()
+    WowStub.tooltipPostCalls = {}
+    Enum = { TooltipDataType = { Item = 0 } }
+    TooltipDataProcessor = {
+        AddTooltipPostCall = function(dataType, fn)
+            WowStub.tooltipPostCalls[#WowStub.tooltipPostCalls + 1] = { dataType = dataType, fn = fn }
+        end,
+    }
     C_Item = {
         GetItemIconByID = function() return 134400 end,
     }
@@ -93,6 +101,9 @@ function WowStub.Widget(fields)
     function widget:Show() self.shown = true end
     function widget:Hide() self.shown = false end
     function widget:IsShown() return self.shown end
+    widget.lines = {}
+    function widget:AddLine(text) self.lines[#self.lines + 1] = text end
+    function widget:HookScript(name, fn) self.scripts[name] = fn end
     function widget:CreateTexture() return WowStub.Widget() end
     function widget:CreateFontString() return WowStub.Widget() end
     return setmetatable(widget, {
@@ -103,6 +114,14 @@ function WowStub.Widget(fields)
             return noop
         end,
     })
+end
+
+function WowStub.HoverItem(tooltip, itemID)
+    tooltip.lines = {}
+    for _, call in ipairs(WowStub.tooltipPostCalls) do
+        if call.dataType == Enum.TooltipDataType.Item then call.fn(tooltip, { id = itemID }) end
+    end
+    return tooltip.lines
 end
 
 function WowStub.RunTimers()

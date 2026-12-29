@@ -32,6 +32,7 @@ Chaque fichier reçoit `local ADDON, ns = ...`. Tout passe par `ns`, aucune glob
 | `UI/Popup.lua` | cadres empilés en haut de l'écran, recyclés ; boutons Besoin / Off-spé / Passer ; icône avec tooltip | via stub (`WowStub.Widget`) |
 | `UI/Common.lua` | `ns.UI` : fond de fenêtre, tooltip d'objet | via stub |
 | `UI/RankingWindow.lua` | fenêtre ML (`RaidLootRankingFrame`, déplaçable, Échap ferme) : onglet-icône par objet (8 max), lignes = `Ranking.BuildRows` ; `FormatRow` pur ; rafraîchie via `Session.onChange` et `HI` | `FormatRow` oui ; reste via stub |
+| `Tooltip.lua` | top 3 (`Ranking.Top`) ajouté au tooltip d'objet (`GameTooltip`, `ItemRefTooltip`) si une session contient l'objet (la plus récente via `ns.sessionOrder`) ; hook `TooltipDataProcessor` (`data.id`), repli `OnTooltipSetItem` | oui (via stub) |
 | `Core.lua` | événements, handlers réseau, slash, détection master looter | via `tests/wow_stub.lua` |
 
 Protocole (préfixe `RaidLoot`) : `HELLO` → `HI^version^flbApi` ; `LOOT^sid^lien...` (ML → RAID) ; `SCORE^sid^itemID^gainMain^gainOff^spec^pctBis` (membre → ML, whisper) ; `CHOICE^sid^itemID^need|off|pass` (membre → ML, whisper) ; à venir : `AWARD`.
@@ -62,4 +63,5 @@ Valeurs par défaut dans `Config.DEFAULTS`, à ajuster après leur retour : qual
 - 2026-12-29 : détection du loot (`Loot.lua`) : seul le ML agit, en groupe ou raid ; il se score lui-même en local (pas de whisper à soi), les autres ignorent leur propre `LOOT`. 60 tests verts. Signatures `GetLootSlotInfo` (qualité = 5e retour) et `GetLootSourceInfo` confirmées via QuestieTrace.
 - 2026-12-29 : popup d'intérêt + `CHOICE` (`Interest.lua`, `UI/Popup.lua`). Pas de réponse au timeout = aucun message (le ML voit « sans réponse »). `/raidloot test` ouvre aussi la popup (test visuel solo). 73 tests verts. Rendu visuel jamais vu en jeu.
 - 2026-12-29 : fenêtre de classement. Le ML envoie `HELLO` avant `LOOT` ; `HI` remplit `ns.roster` (le ML s'y inscrit au login). Statuts : sans addon / sans FLB / en attente / sans réponse. `Ranking.BuildRows` liste tous les membres du groupe (+ ceux partis après avoir répondu). `/raidloot show` bascule la fenêtre ; `/raidloot test` l'ouvre aussi. Corrigé après test en jeu : `GetItemIcon` absent (→ `C_Item.GetItemIconByID`), lecture de `C_PartyInfo.GetLootMethod`. 87 tests verts.
-- Prochaines étapes : tooltip top 3 ; annonce /raid ; attribution ; historique.
+- 2026-12-29 : tooltip top 3 (`Tooltip.lua`). Seul le ML a les scores, donc seul lui voit le top 3. Sans pass, sans addon, ni gain nil. 94 tests verts. Jamais vu en jeu.
+- Prochaines étapes : annonce /raid ; attribution ; historique.

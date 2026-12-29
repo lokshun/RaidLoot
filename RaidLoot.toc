@@ -18,4 +18,5 @@ Interest.lua
 UI\Common.lua
 UI\Popup.lua
 UI\RankingWindow.lua
+Tooltip.lua
 Core.lua

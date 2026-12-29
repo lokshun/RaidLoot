@@ -6,6 +6,7 @@ local Comm, Score, Session = ns.Comm, ns.Score, ns.Session
 ns.VERSION = "0.1.0"
 ns.PREFIX = "RaidLoot"
 ns.sessions = {}
+ns.sessionOrder = {}
 ns.roster = {}
 
 function ns.Print(msg)
@@ -84,6 +85,7 @@ end
 
 function ns.SetCurrentSession(session)
     ns.sessions[session.id] = session
+    ns.sessionOrder[#ns.sessionOrder + 1] = session
     ns.currentSession = session
     ns.RankingWindow.Show(session)
 end
@@ -195,6 +197,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
     elseif event == "PLAYER_LOGIN" then
         C_ChatInfo.RegisterAddonMessagePrefix(ns.PREFIX)
         ns.roster[UnitName("player")] = { version = ns.VERSION, flb = flbVersion() }
+        ns.Tooltip.Install()
         if Score.IsAvailable() then
             ForeverLevelingBiS_API.OnChanged(Score.Invalidate)
         else
